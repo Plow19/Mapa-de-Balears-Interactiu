@@ -1,0 +1,970 @@
+[
+ {
+  "id": "enp:ES530002",
+  "nom": "Parc Nacional Maritimoterrestre de l'Arxipèlag de Cabrera",
+  "figura": "Parc nacional",
+  "tipus": "enp",
+  "parts": "mt",
+  "etiqueta": "t",
+  "lat": 39.137759,
+  "lon": 2.94443,
+  "municipis": [
+   "Palma"
+  ],
+  "municipi": "Palma",
+  "comarca": "Palma",
+  "illa": "Cabrera",
+  "limits": [
+   2.8322,
+   38.9488,
+   3.3822,
+   39.2822
+  ],
+  "ha_etiqueta": 1129,
+  "ha_terra": 1307,
+  "ha_mar": 89494,
+  "norma": "Resolució de 7 de febrer de 2019",
+  "url": "https://www.boe.es/diario_boe/txt.php?id=BOE-A-2019-2215",
+  "codi": "ES530002",
+  "wikidata": "Q1968721"
+ },
+ {
+  "id": "enp:ES530014",
+  "nom": "Reserves Naturals de les illes des Porros, s'Estany, la Bassa de Morella, es Prat i l'Illa d'en Colom",
+  "figura": "Reserva natural",
+  "tipus": "enp",
+  "parts": "mt",
+  "etiqueta": "t",
+  "lat": 39.958897,
+  "lon": 4.278864,
+  "municipis": [
+   "Maó"
+  ],
+  "municipi": "Maó",
+  "comarca": "Menorca",
+  "illa": "Menorca",
+  "limits": [
+   4.2035,
+   39.948,
+   4.2843,
+   40.0217
+  ],
+  "ha_etiqueta": 57,
+  "ha_terra": 109,
+  "ha_mar": 10,
+  "norma": "Decret 51/2003",
+  "url": "https://www.caib.es/sites/espaisnaturalsprotegits/ca/parc_natural_de_salbufera_des_grau-21725/archivopub.do?ctrl=MCRST34ZI79442&id=79442",
+  "codi": "ES530014"
+ },
+ {
+  "id": "enp:ES530007",
+  "nom": "Parc Natural de la Península de Llevant",
+  "figura": "Parc natural",
+  "tipus": "enp",
+  "parts": "mt",
+  "etiqueta": "t",
+  "lat": 39.744922,
+  "lon": 3.352427,
+  "municipis": [
+   "Artà",
+   "Capdepera",
+   "Santa Margalida",
+   "Sant Llorenç des Cardassar"
+  ],
+  "municipi": "Artà",
+  "comarca": "Llevant",
+  "illa": "Mallorca",
+  "limits": [
+   3.1641,
+   39.6694,
+   3.5051,
+   39.8073
+  ],
+  "ha_etiqueta": 7877,
+  "ha_terra": 10652,
+  "ha_mar": 6194,
+  "norma": "Decret 8/2023",
+  "url": "https://www.caib.es/sites/espaisnaturalsprotegits/ca/parc_natural_de_la_peninsula_de_llevant-21675/archivopub.do?ctrl=MCRST34ZI419577&id=419577",
+  "codi": "ES530007",
+  "wikidata": "Q1740347"
+ },
+ {
+  "id": "enp:ES530011",
+  "nom": "Reserva Natural de Cap des Freu",
+  "figura": "Reserva natural",
+  "tipus": "enp",
+  "parts": "t",
+  "etiqueta": "t",
+  "lat": 39.742813,
+  "lon": 3.456805,
+  "municipis": [
+   "Capdepera"
+  ],
+  "municipi": "Capdepera",
+  "comarca": "Llevant",
+  "illa": "Mallorca",
+  "limits": [
+   3.4546,
+   39.7412,
+   3.4613,
+   39.7485
+  ],
+  "ha_etiqueta": 13,
+  "ha_terra": 13,
+  "norma": "Decret 127/2001",
+  "url": "https://www.caib.es/sites/espaisnaturalsprotegits/ca/parc_natural_de_la_peninsula_de_llevant-21675/archivopub.do?ctrl=MCRST34ZI79479&id=79479",
+  "codi": "ES530011"
+ },
+ {
+  "id": "enp:ES530012",
+  "nom": "Reserva Natural de Cap Farrutx",
+  "figura": "Reserva natural",
+  "tipus": "enp",
+  "parts": "t",
+  "etiqueta": "t",
+  "lat": 39.772249,
+  "lon": 3.367197,
+  "municipis": [
+   "Artà"
+  ],
+  "municipi": "Artà",
+  "comarca": "Llevant",
+  "illa": "Mallorca",
+  "limits": [
+   3.335,
+   39.7658,
+   3.3786,
+   39.7893
+  ],
+  "ha_etiqueta": 252,
+  "ha_terra": 253,
+  "norma": "Decret 127/2001",
+  "url": "https://www.caib.es/sites/espaisnaturalsprotegits/ca/parc_natural_de_la_peninsula_de_llevant-21675/archivopub.do?ctrl=MCRST34ZI79479&id=79479",
+  "codi": "ES530012",
+  "wikipedia": "ca:Cap de Ferrutx"
+ },
+ {
+  "id": "enp:ES530001",
+  "nom": "Parc Natural de s'Albufera de Mallorca",
+  "figura": "Parc natural",
+  "tipus": "enp",
+  "parts": "t",
+  "etiqueta": "t",
+  "lat": 39.791785,
+  "lon": 3.100206,
+  "municipis": [
+   "Muro",
+   "sa Pobla"
+  ],
+  "municipi": "Muro",
+  "comarca": "Pla de Mallorca",
+  "illa": "Mallorca",
+  "limits": [
+   3.0456,
+   39.7628,
+   3.1423,
+   39.8129
+  ],
+  "ha_etiqueta": 2033,
+  "ha_terra": 2035,
+  "norma": "Decret 7/2021",
+  "url": "https://www.caib.es/eboibfront/pdf/ca/2021/27/1080516",
+  "codi": "ES530001",
+  "wikidata": "Q2052009"
+ },
+ {
+  "id": "enp:ES0000037",
+  "nom": "Parc Natural Maritimoterrestre es Trenc-Salobrar de Campos",
+  "figura": "Parc natural",
+  "tipus": "enp",
+  "parts": "mt",
+  "etiqueta": "t",
+  "lat": 39.352963,
+  "lon": 2.997478,
+  "municipis": [
+   "Campos",
+   "ses Salines"
+  ],
+  "municipi": "Campos",
+  "comarca": "Migjorn",
+  "illa": "Mallorca",
+  "limits": [
+   2.9107,
+   39.3066,
+   3.0205,
+   39.3787
+  ],
+  "ha_etiqueta": 1430,
+  "ha_terra": 1442,
+  "ha_mar": 2326,
+  "norma": "Llei 2/2017",
+  "url": "https://www.caib.es/sites/espaisnaturalsprotegits/ca/parc_natural_maritimoterrestre_es_trenc-salobrar_de_campos/archivopub.do?ctrl=MCRST34ZI297808&id=297808",
+  "codi": "ES0000037",
+  "wikidata": "Q89912060"
+ },
+ {
+  "id": "enp:ES530005",
+  "nom": "Parc Natural de sa Dragonera",
+  "figura": "Parc natural",
+  "tipus": "enp",
+  "parts": "t",
+  "etiqueta": "t",
+  "lat": 39.579987,
+  "lon": 2.313986,
+  "municipis": [
+   "Andratx"
+  ],
+  "municipi": "Andratx",
+  "comarca": "Serra de Tramuntana",
+  "illa": "Mallorca",
+  "limits": [
+   2.3031,
+   39.5722,
+   2.3492,
+   39.5984
+  ],
+  "ha_etiqueta": 271,
+  "ha_terra": 276,
+  "norma": "Decret 7/1995",
+  "url": "https://www.caib.es/sites/espaisnaturalsprotegits/ca/parc_natural_de_sa_dragonera-21716/archivopub.do?ctrl=MCRST34ZI79450&id=79450",
+  "codi": "ES530005",
+  "wikipedia": "ca:Dragonera"
+ },
+ {
+  "id": "enp:ES530013",
+  "nom": "Reserva Natural dels illots de Ponent",
+  "figura": "Reserva natural",
+  "tipus": "enp",
+  "parts": "t",
+  "etiqueta": "t",
+  "lat": 38.989815,
+  "lon": 1.212012,
+  "municipis": [
+   "Sant Josep de sa Talaia"
+  ],
+  "municipi": "Sant Josep de sa Talaia",
+  "comarca": "Eivissa",
+  "illa": "Eivissa",
+  "limits": [
+   1.1582,
+   38.9564,
+   1.2202,
+   38.9952
+  ],
+  "ha_etiqueta": 103,
+  "ha_terra": 151,
+  "norma": "Decret 24/2002",
+  "url": "https://www.caib.es/sites/espaisnaturalsprotegits/ca/reserves_naturals_des_vedra_es_vedranell_i_els_illots_de_ponent_-21789/archivopub.do?ctrl=MCRST34ZI79526&id=79526",
+  "codi": "ES530013",
+  "wikipedia": "ca:Illots de Ponent d'Eivissa"
+ },
+ {
+  "id": "enp:ES530015",
+  "nom": "Reserva Natural des Vedrà i es Vedranell",
+  "figura": "Reserva natural",
+  "tipus": "enp",
+  "parts": "t",
+  "etiqueta": "t",
+  "lat": 38.8678,
+  "lon": 1.199625,
+  "municipis": [
+   "Sant Josep de sa Talaia"
+  ],
+  "municipi": "Sant Josep de sa Talaia",
+  "comarca": "Eivissa",
+  "illa": "Eivissa",
+  "limits": [
+   1.188,
+   38.8626,
+   1.2154,
+   38.8708
+  ],
+  "ha_etiqueta": 61,
+  "ha_terra": 79,
+  "norma": "Decret 24/2002",
+  "url": "https://www.caib.es/sites/espaisnaturalsprotegits/ca/reserves_naturals_des_vedra_es_vedranell_i_els_illots_de_ponent_-21789/archivopub.do?ctrl=MCRST34ZI79526&id=79526",
+  "codi": "ES530015",
+  "wikipedia": "ca:Es Vedrà"
+ },
+ {
+  "id": "enp:ES530009",
+  "nom": "Reserva Natural Especial de s'Albufereta",
+  "figura": "Reserva natural especial",
+  "tipus": "enp",
+  "parts": "t",
+  "etiqueta": "t",
+  "lat": 39.859894,
+  "lon": 3.089764,
+  "municipis": [
+   "Alcúdia",
+   "Pollença"
+  ],
+  "municipi": "Alcúdia",
+  "comarca": "Es Raiguer",
+  "illa": "Mallorca",
+  "limits": [
+   3.0619,
+   39.8526,
+   3.1051,
+   39.879
+  ],
+  "ha_etiqueta": 213,
+  "ha_terra": 211,
+  "norma": "Decret 121/2001",
+  "url": "https://www.caib.es/sites/M34/normativa_dels_espais_naturals_protegits-23311/",
+  "codi": "ES530009",
+  "wikidata": "Q19367603"
+ },
+ {
+  "id": "enp:ES530004",
+  "nom": "Parc Natural de s'Albufera des Grau",
+  "figura": "Parc natural",
+  "tipus": "enp",
+  "parts": "mt",
+  "etiqueta": "t",
+  "lat": 39.973324,
+  "lon": 4.229287,
+  "municipis": [
+   "Maó",
+   "es Mercadal"
+  ],
+  "municipi": "Maó",
+  "comarca": "Menorca",
+  "illa": "Menorca",
+  "limits": [
+   4.1962,
+   39.9235,
+   4.2843,
+   40.0217
+  ],
+  "ha_etiqueta": 3348,
+  "ha_terra": 3348,
+  "ha_mar": 1743,
+  "norma": "Decret 51/2003",
+  "url": "https://www.caib.es/sites/espaisnaturalsprotegits/ca/parc_natural_de_salbufera_des_grau-21725/archivopub.do?ctrl=MCRST34ZI79442&id=79442",
+  "codi": "ES530004",
+  "wikidata": "Q1530661"
+ },
+ {
+  "id": "enp:ES530018",
+  "nom": "Paratge Natural de la Serra de Tramuntana",
+  "figura": "Paratge natural",
+  "tipus": "enp",
+  "parts": "mt",
+  "etiqueta": "t",
+  "lat": 39.78694,
+  "lon": 2.850061,
+  "municipis": [
+   "Escorca",
+   "Pollença",
+   "Bunyola",
+   "Valldemossa",
+   "Sóller",
+   "Puigpunyent",
+   "Alaró",
+   "Esporles",
+   "Calvià",
+   "Selva",
+   "Fornalutx",
+   "Banyalbufar",
+   "Mancor de la Vall",
+   "Deià",
+   "Andratx",
+   "Campanet",
+   "Estellencs",
+   "Santa Maria del Camí",
+   "Palma",
+   "Lloseta"
+  ],
+  "municipi": "Escorca",
+  "comarca": "Serra de Tramuntana",
+  "illa": "Mallorca",
+  "limits": [
+   2.3471,
+   39.5761,
+   3.2144,
+   39.9626
+  ],
+  "ha_etiqueta": 12398,
+  "ha_terra": 61846,
+  "ha_mar": 1127,
+  "norma": "Acord del Consell de Govern (16 de març de 2007)",
+  "url": "https://boib.caib.es//pdf/2007054/mp83.pdf",
+  "codi": "ES530018",
+  "wikipedia": "ca:Serra de Tramuntana"
+ },
+ {
+  "id": "enp:ES530016",
+  "nom": "Monument Natural del Torrent de Pareis",
+  "figura": "Monument natural",
+  "tipus": "enp",
+  "parts": "t",
+  "etiqueta": "t",
+  "lat": 39.845631,
+  "lon": 2.815199,
+  "municipis": [
+   "Escorca"
+  ],
+  "municipi": "Escorca",
+  "comarca": "Serra de Tramuntana",
+  "illa": "Mallorca",
+  "limits": [
+   2.8042,
+   39.8172,
+   2.8636,
+   39.8557
+  ],
+  "ha_etiqueta": 446,
+  "ha_terra": 446,
+  "norma": "Decret 53/2003",
+  "url": "https://boib.caib.es//pdf/2003079/mp6.pdf",
+  "codi": "ES530016",
+  "wikipedia": "ca:Torrent de Pareis"
+ },
+ {
+  "id": "enp:ES530006",
+  "nom": "Monument Natural de ses Fonts Ufanes",
+  "figura": "Monument natural",
+  "tipus": "enp",
+  "parts": "t",
+  "etiqueta": "t",
+  "lat": 39.806229,
+  "lon": 2.962264,
+  "municipis": [
+   "Campanet"
+  ],
+  "municipi": "Campanet",
+  "comarca": "Es Raiguer",
+  "illa": "Mallorca",
+  "limits": [
+   2.9576,
+   39.7982,
+   2.9692,
+   39.8104
+  ],
+  "ha_etiqueta": 49,
+  "ha_terra": 50,
+  "norma": "Decret 111/2001",
+  "url": "https://boib.caib.es//pdf/2001109/mp13243.pdf",
+  "codi": "ES530006",
+  "wikipedia": "ca:Fonts Ufanes"
+ },
+ {
+  "id": "enp:ES530020",
+  "nom": "Reserves naturals integrals de la Serra de Tramuntana",
+  "figura": "Reserva natural integral",
+  "tipus": "enp",
+  "parts": "t",
+  "etiqueta": "t",
+  "lat": 39.905251,
+  "lon": 2.973599,
+  "municipis": [
+   "Pollença",
+   "Escorca"
+  ],
+  "municipi": "Pollença",
+  "comarca": "Serra de Tramuntana",
+  "illa": "Mallorca",
+  "limits": [
+   2.7957,
+   39.803,
+   3.2139,
+   39.9626
+  ],
+  "ha_etiqueta": 347,
+  "ha_terra": 583,
+  "norma": "Acord del Consell de Govern (16 de març de 2007)",
+  "url": "https://boib.caib.es//pdf/2007054/mp83.pdf",
+  "codi": "ES530020"
+ },
+ {
+  "id": "enp:ES530019",
+  "nom": "Reserves naturals especials de la Serra de Tramuntana",
+  "figura": "Reserva natural especial",
+  "tipus": "enp",
+  "parts": "t",
+  "etiqueta": "t",
+  "lat": 39.901115,
+  "lon": 3.012598,
+  "municipis": [
+   "Pollença",
+   "Escorca",
+   "Valldemossa",
+   "Deià",
+   "Bunyola",
+   "Calvià",
+   "Sóller",
+   "Fornalutx",
+   "Estellencs",
+   "Puigpunyent",
+   "Selva"
+  ],
+  "municipi": "Pollença",
+  "comarca": "Serra de Tramuntana",
+  "illa": "Mallorca",
+  "limits": [
+   2.3471,
+   39.5937,
+   3.2134,
+   39.9605
+  ],
+  "ha_etiqueta": 710,
+  "ha_terra": 3457,
+  "norma": "Acord del Consell de Govern (16 de març de 2007)",
+  "url": "https://boib.caib.es//pdf/2007054/mp83.pdf",
+  "codi": "ES530019"
+ },
+ {
+  "id": "enp:ES530010",
+  "nom": "Parc Natural de ses Salines d'Eivissa i Formentera",
+  "figura": "Parc natural",
+  "tipus": "enp",
+  "parts": "m",
+  "etiqueta": "m",
+  "lat": 38.846627,
+  "lon": 1.417958,
+  "municipis": [
+   "Eivissa",
+   "Formentera",
+   "Sant Josep de sa Talaia"
+  ],
+  "municipi": "Eivissa",
+  "comarca": "Eivissa",
+  "illa": "Eivissa i Formentera",
+  "limits": [
+   1.3173,
+   38.7095,
+   1.5071,
+   38.8914
+  ],
+  "ha_etiqueta": 15183,
+  "ha_mar": 15397,
+  "norma": "Llei 17/2001",
+  "url": "https://boib.caib.es//pdf/2001156/mp21075.pdf",
+  "codi": "ES530010",
+  "wikidata": "Q2274441"
+ },
+ {
+  "id": "enp:ES530008",
+  "nom": "Reserves naturals de ses Salines d'Eivissa i Formentera",
+  "figura": "Reserva natural",
+  "tipus": "enp",
+  "parts": "t",
+  "etiqueta": "t",
+  "lat": 38.801844,
+  "lon": 1.48101,
+  "municipis": [
+   "Formentera",
+   "Sant Josep de sa Talaia"
+  ],
+  "municipi": "Formentera",
+  "comarca": "Formentera",
+  "illa": "Eivissa i Formentera",
+  "limits": [
+   1.367,
+   38.7118,
+   1.4914,
+   38.8908
+  ],
+  "ha_etiqueta": 445,
+  "ha_terra": 1384,
+  "norma": "Llei 17/2001",
+  "codi": "ES530008",
+  "wikipedia": "ca:Parc natural de ses Salines"
+ },
+ {
+  "id": "enp:ES530003",
+  "nom": "Parc Natural de Mondragó",
+  "figura": "Parc natural",
+  "tipus": "enp",
+  "parts": "t",
+  "etiqueta": "t",
+  "lat": 39.35411,
+  "lon": 3.175084,
+  "municipis": [
+   "Santanyí"
+  ],
+  "municipi": "Santanyí",
+  "comarca": "Migjorn",
+  "illa": "Mallorca",
+  "limits": [
+   3.1572,
+   39.3326,
+   3.195,
+   39.3749
+  ],
+  "ha_etiqueta": 745,
+  "ha_terra": 749,
+  "norma": "Decret 85/1992",
+  "url": "https://www.caib.es/sites/M34/normativa_dels_espais_naturals_protegits-23311/",
+  "codi": "ES530003",
+  "wikidata": "Q429216"
+ },
+ {
+  "id": "rm:dragonera",
+  "nom": "Reserva Marina de sa Dragonera",
+  "figura": "Reserva marina",
+  "tipus": "reserva_marina",
+  "parts": "m",
+  "etiqueta": "m",
+  "lat": 39.576867,
+  "lon": 2.335406,
+  "municipis": [
+   "Andratx"
+  ],
+  "municipi": "Andratx",
+  "comarca": "Serra de Tramuntana",
+  "illa": "Mallorca",
+  "limits": [
+   2.2893,
+   39.5646,
+   2.3562,
+   39.6055
+  ],
+  "ha_etiqueta": 1365,
+  "ha_mar": 1365,
+  "url": "https://www.caib.es/sites/reservesmarines/ca/descripcia/",
+  "zones": [
+   "reserva integral",
+   "zones d'alta protecció",
+   "zones d'usos restringits"
+  ],
+  "gestio": "estatal i autonòmica"
+ },
+ {
+  "id": "rm:llevant",
+  "nom": "Reserva Marina del Llevant de Mallorca",
+  "figura": "Reserva marina",
+  "tipus": "reserva_marina",
+  "parts": "m",
+  "etiqueta": "m",
+  "lat": 39.799027,
+  "lon": 3.39541,
+  "municipis": [
+   "Artà",
+   "Capdepera"
+  ],
+  "municipi": "Artà",
+  "comarca": "Llevant",
+  "illa": "Mallorca",
+  "limits": [
+   3.32,
+   39.7025,
+   3.5,
+   39.8678
+  ],
+  "ha_etiqueta": 11214,
+  "ha_mar": 11214,
+  "url": "https://www.caib.es/sites/reservesmarines/ca/planol_de_situacio_i_zonificacio-993/",
+  "zones": [
+   "reserva integral",
+   "zones d'usos restringits"
+  ],
+  "gestio": "estatal i autonòmica"
+ },
+ {
+  "id": "rm:aire",
+  "nom": "Reserva Marina de l'Illa de l'Aire",
+  "figura": "Reserva marina",
+  "tipus": "reserva_marina",
+  "parts": "m",
+  "etiqueta": "m",
+  "lat": 39.81087,
+  "lon": 4.293341,
+  "municipis": [
+   "Sant Lluís"
+  ],
+  "municipi": "Sant Lluís",
+  "comarca": "Menorca",
+  "illa": "Menorca",
+  "limits": [
+   4.2486,
+   39.7972,
+   4.3061,
+   39.8331
+  ],
+  "ha_etiqueta": 719,
+  "ha_mar": 719,
+  "url": "https://intranet.caib.es/eboibfront/ca/2022/11621/664355/decret-38-2022-de-5-de-setembre-pel-qual-s-estable",
+  "zones": [
+   "zones especials de busseig"
+  ],
+  "gestio": "autonòmica"
+ },
+ {
+  "id": "rm:nord-menorca",
+  "nom": "Reserva Marina del Nord de Menorca",
+  "figura": "Reserva marina",
+  "tipus": "reserva_marina",
+  "parts": "m",
+  "etiqueta": "m",
+  "lat": 40.073749,
+  "lon": 4.050525,
+  "municipis": [
+   "Ciutadella",
+   "Ferreries",
+   "es Mercadal"
+  ],
+  "municipi": "Ciutadella",
+  "comarca": "Menorca",
+  "illa": "Menorca",
+  "limits": [
+   3.9345,
+   40.026,
+   4.143,
+   40.0947
+  ],
+  "ha_etiqueta": 5106,
+  "ha_mar": 5106,
+  "norma": "Decret 26/2019",
+  "url": "https://www.caib.es/sites/reservesmarines/ca/plano_de_situacion_y_zonificacion-868/",
+  "zones": [
+   "zones de protecció especial",
+   "zona de veda de pesca recreativa"
+  ],
+  "gestio": "autonòmica"
+ },
+ {
+  "id": "rm:freus",
+  "nom": "Reserva Marina dels Freus d'Eivissa i Formentera",
+  "figura": "Reserva marina",
+  "tipus": "reserva_marina",
+  "parts": "m",
+  "etiqueta": "m",
+  "lat": 38.825754,
+  "lon": 1.439439,
+  "municipis": [
+   "Eivissa",
+   "Formentera",
+   "Sant Josep de sa Talaia"
+  ],
+  "municipi": "Eivissa",
+  "comarca": "Eivissa",
+  "illa": "Eivissa i Formentera",
+  "limits": [
+   1.3202,
+   38.6415,
+   1.5072,
+   38.8913
+  ],
+  "ha_etiqueta": 15156,
+  "ha_mar": 15156,
+  "url": "https://www.caib.es/sites/reservesmarines/ca/plano_de_situacion_y_zonificacion-872/",
+  "zones": [
+   "zona de protecció màxima",
+   "zona de veda de pesca recreativa"
+  ],
+  "gestio": "autonòmica"
+ },
+ {
+  "id": "rm:migjorn",
+  "nom": "Reserva Marina del Migjorn de Mallorca",
+  "figura": "Reserva marina",
+  "tipus": "reserva_marina",
+  "parts": "m",
+  "etiqueta": "m",
+  "lat": 39.308876,
+  "lon": 2.936421,
+  "municipis": [
+   "Campos",
+   "Llucmajor",
+   "Santanyí",
+   "ses Salines"
+  ],
+  "municipi": "Campos",
+  "comarca": "Migjorn",
+  "illa": "Mallorca",
+  "limits": [
+   2.7894,
+   39.2238,
+   3.1739,
+   39.3673
+  ],
+  "ha_etiqueta": 22168,
+  "ha_mar": 22168,
+  "url": "https://www.caib.es/sites/reservesmarines/ca/plano_de_situacion_y_zonificacion-861/",
+  "zones": [
+   "zones de protecció especial",
+   "zona de veda de pesca recreativa"
+  ],
+  "gestio": "autonòmica"
+ },
+ {
+  "id": "rm:tagomago",
+  "nom": "Reserva Marina de la costa nord-est d'Eivissa-Tagomago",
+  "figura": "Reserva marina",
+  "tipus": "reserva_marina",
+  "parts": "m",
+  "etiqueta": "m",
+  "lat": 38.998272,
+  "lon": 1.600289,
+  "municipis": [
+   "Sant Joan de Labritja",
+   "Santa Eulària des Riu"
+  ],
+  "municipi": "Sant Joan de Labritja",
+  "comarca": "Eivissa",
+  "illa": "Eivissa",
+  "limits": [
+   1.5609,
+   38.967,
+   1.6513,
+   39.0879
+  ],
+  "ha_etiqueta": 3869,
+  "ha_mar": 3923,
+  "norma": "Decret 45/2018",
+  "url": "https://www.caib.es/eboibfront/pdf/ca/2018/157/1023899",
+  "zones": [
+   "reserva integral"
+  ],
+  "gestio": "autonòmica"
+ },
+ {
+  "id": "rm:palma",
+  "nom": "Reserva Marina de la Badia de Palma",
+  "figura": "Reserva marina",
+  "tipus": "reserva_marina",
+  "parts": "m",
+  "etiqueta": "m",
+  "lat": 39.485547,
+  "lon": 2.711847,
+  "municipis": [
+   "Llucmajor"
+  ],
+  "municipi": "Llucmajor",
+  "comarca": "Migjorn",
+  "illa": "Mallorca",
+  "limits": [
+   2.6952,
+   39.4121,
+   2.7478,
+   39.4989
+  ],
+  "ha_etiqueta": 2364,
+  "ha_mar": 2364,
+  "url": "https://www.caib.es/sites/reservesmarines/ca/plano_de_situacion_y_zonificacion-852/",
+  "zones": [
+   "zones de protecció especial"
+  ],
+  "gestio": "autonòmica"
+ },
+ {
+  "id": "rm:vedra",
+  "nom": "Reserva Marina des Vedrà-Vedranell",
+  "figura": "Reserva marina",
+  "tipus": "reserva_marina",
+  "parts": "m",
+  "etiqueta": "m",
+  "lat": 38.875453,
+  "lon": 1.213682,
+  "municipis": [
+   "Sant Josep de sa Talaia"
+  ],
+  "municipi": "Sant Josep de sa Talaia",
+  "comarca": "Eivissa",
+  "illa": "Eivissa",
+  "limits": [
+   1.1837,
+   38.8582,
+   1.2286,
+   38.8825
+  ],
+  "ha_etiqueta": 529,
+  "ha_mar": 529,
+  "norma": "Decret 25/2023",
+  "url": "https://www.caib.es/sites/reservesmarines/ca/descripcia_0_0_0_0/",
+  "zones": [
+   "zones de protecció especial"
+  ],
+  "gestio": "autonòmica"
+ },
+ {
+  "id": "rm:sa-creu",
+  "nom": "Reserva Marina de la Punta de sa Creu",
+  "figura": "Reserva marina",
+  "tipus": "reserva_marina",
+  "parts": "m",
+  "etiqueta": "m",
+  "lat": 38.692695,
+  "lon": 1.544112,
+  "municipis": [
+   "Formentera"
+  ],
+  "municipi": "Formentera",
+  "comarca": "Formentera",
+  "illa": "Formentera",
+  "limits": [
+   1.5339,
+   38.6705,
+   1.5901,
+   38.7032
+  ],
+  "ha_etiqueta": 969,
+  "ha_mar": 969,
+  "url": "https://www.caib.es/sites/reservesmarines/ca/planol_de_situacio_i_zonificacio/",
+  "gestio": "autonòmica"
+ },
+ {
+  "id": "rm:bledes",
+  "nom": "Reserva Marina de ses Bledes",
+  "figura": "Reserva marina",
+  "tipus": "reserva_marina",
+  "parts": "m",
+  "etiqueta": "m",
+  "lat": 38.964024,
+  "lon": 1.16922,
+  "municipis": [
+   "Sant Josep de sa Talaia"
+  ],
+  "municipi": "Sant Josep de sa Talaia",
+  "comarca": "Eivissa",
+  "illa": "Eivissa",
+  "limits": [
+   1.1572,
+   38.9534,
+   1.1777,
+   38.9865
+  ],
+  "ha_etiqueta": 444,
+  "ha_mar": 444,
+  "norma": "Decret 25/2023",
+  "url": "https://www.caib.es/sites/reservesmarines/ca/descripcia_0_0_0_0/",
+  "zones": [
+   "zones de protecció especial"
+  ],
+  "gestio": "autonòmica"
+ },
+ {
+  "id": "rm:ponent",
+  "nom": "Reserva Marina de les Illes del Ponent de Mallorca, el Toro, les Malgrats i el Sec",
+  "figura": "Reserva marina",
+  "tipus": "reserva_marina",
+  "parts": "m",
+  "etiqueta": "m",
+  "lat": 39.461473,
+  "lon": 2.488437,
+  "municipis": [
+   "Calvià"
+  ],
+  "municipi": "Calvià",
+  "comarca": "Serra de Tramuntana",
+  "illa": "Mallorca",
+  "limits": [
+   2.4341,
+   39.4395,
+   2.5524,
+   39.5196
+  ],
+  "ha_etiqueta": 2274,
+  "ha_mar": 2366,
+  "norma": "Decret 26/2025",
+  "url": "https://www.caib.es/eboibfront/pdf/ca/2025/86/1195240",
+  "zones": [
+   "zones d'alta protecció",
+   "zones especials de busseig",
+   "zona de protecció pesquera"
+  ],
+  "gestio": "autonòmica"
+ }
+]

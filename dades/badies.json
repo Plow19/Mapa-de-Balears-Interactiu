@@ -1,0 +1,76 @@
+[
+ {
+  "id": "n1334329345",
+  "nom": "Badia de Palma",
+  "categoria": "Badia",
+  "lat": 39.504556,
+  "lon": 2.646246,
+  "municipi": null,
+  "comarca": null,
+  "illa": null
+ },
+ {
+  "id": "n10860559696",
+  "nom": "Badia de Fornells",
+  "categoria": "Badia",
+  "lat": 40.04262,
+  "lon": 4.132745,
+  "municipi": "es Mercadal",
+  "comarca": "Menorca",
+  "illa": "Menorca",
+  "wikidata": "Q51123971",
+  "wikipedia": "es:Bahía de Fornells"
+ },
+ {
+  "id": "n11825812958",
+  "nom": "Badia de Sant Antoni",
+  "categoria": "Badia",
+  "lat": 38.978521,
+  "lon": 1.288868,
+  "municipi": "Sant Josep de sa Talaia",
+  "comarca": "Eivissa",
+  "illa": "Eivissa"
+ },
+ {
+  "id": "n11835250576",
+  "nom": "Badia de Xarraca",
+  "categoria": "Badia",
+  "lat": 39.099702,
+  "lon": 1.497434,
+  "municipi": "Sant Joan de Labritja",
+  "comarca": "Eivissa",
+  "illa": "Eivissa"
+ },
+ {
+  "id": "n11835250608",
+  "nom": "Badia de Talamanca",
+  "categoria": "Badia",
+  "lat": 38.915137,
+  "lon": 1.457191,
+  "municipi": "Eivissa",
+  "comarca": "Eivissa",
+  "illa": "Eivissa"
+ },
+ {
+  "id": "r19667998",
+  "nom": "Badia d'Alcúdia",
+  "categoria": "Badia",
+  "lat": 39.809805,
+  "lon": 3.232376,
+  "municipi": null,
+  "comarca": null,
+  "illa": null,
+  "wikidata": "Q11907519"
+ },
+ {
+  "id": "r19668167",
+  "nom": "Badia de Pollença",
+  "categoria": "Badia",
+  "lat": 39.906392,
+  "lon": 3.145593,
+  "municipi": "Pollença",
+  "comarca": "Serra de Tramuntana",
+  "illa": "Mallorca",
+  "wikidata": "Q11907525"
+ }
+]

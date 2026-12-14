@@ -1,0 +1,2668 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mapa interactiu de les Illes Balears</title>
+<meta name="description" content="Mapa interactiu de les Illes Balears: pobles, termes municipals, comarques, illes i illots, amb enllaços a la Viquipèdia.">
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+      integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css"
+      integrity="sha256-V2sIX92Uh6ZaGSFTKMHghsB85b9toJtmazgG09AI2uk=" crossorigin="">
+<style>
+/* ===================================================================== Tokens */
+:root {
+  --panell-amplada: 320px;
+  --fons: #f4f1ea;
+  --panell: #fbfaf6;
+  --text: #1d2a31;
+  --suau: #5b6b73;
+  --molt-suau: #66747b; /* 4,6:1 sobre el panell (WCAG AA) */
+  --vora: #e2ddd1;
+  --mar: #0d6584;
+  --mar-fosc: #08465c;
+  --terra: #b5562f;
+  --ombra: 0 1px 2px rgba(20, 30, 35, .08), 0 6px 24px rgba(20, 30, 35, .10);
+  --radi: 10px;
+  --lletra: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --lletra-titol: "Iowan Old Style", "Palatino Linotype", Palatino, Georgia, serif;
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { height: 100dvh; } /* mòbils: alçada visible real (amb les barres del navegador) */
+body {
+  font: 14px/1.4 var(--lletra);
+  color: var(--text);
+  background: var(--fons);
+  display: flex;
+  overflow: hidden;
+  overflow: clip; /* que res (p. ex. el focus en un camp ocult) pugui desplaçar la pàgina */
+}
+
+/* ===================================================================== Mapa */
+#mapa {
+  flex: 1 1 auto;
+  height: 100%;
+  background: #a9cfe2; /* color del mar (igual que COLOR_MAR) mentre carrega el mapa base */
+}
+.leaflet-container { font-family: var(--lletra); }
+.avis-mapa {
+  position: absolute; left: 50%; bottom: 34px; transform: translateX(-50%); max-width: calc(100% - 32px);
+  z-index: 900; background: var(--panell); border: 1px solid var(--vora); border-radius: var(--radi);
+  padding: 8px 14px; box-shadow: var(--ombra); color: var(--terra); font-weight: 500;
+}
+.leaflet-control-attribution { font-size: 11px; background: rgba(251, 250, 246, .85) !important; }
+.leaflet-control-scale-line { background: rgba(251, 250, 246, .8); border-color: var(--suau); color: var(--text); }
+.leaflet-bar a { color: var(--text); }
+.boto-inici svg, .boto-comparteix svg { width: 16px; height: 16px; vertical-align: middle; }
+/* Avís breu (p. ex. «Enllaç copiat»): apareix a baix i se'n va tot sol */
+.avis-breu {
+  position: absolute; left: 50%; bottom: 34px; transform: translateX(-50%); width: max-content; max-width: min(440px, calc(100% - 32px));
+  z-index: 950; background: var(--text); color: #fff; border-radius: var(--radi);
+  padding: 9px 14px; box-shadow: var(--ombra); font-size: 13px; line-height: 1.35;
+}
+.avis-breu small { display: block; color: #c9d3d8; margin-top: 2px; }
+.avis-breu input {
+  display: block; width: 100%; margin-top: 6px; font: 12px var(--lletra); padding: 5px 7px;
+  border: 0; border-radius: 6px; color: var(--text); background: #fff;
+}
+
+/* ===================================================================== Llegenda */
+#llegenda {
+  flex: 0 0 var(--panell-amplada);
+  height: 100%;
+  background: var(--panell);
+  border-left: 1px solid var(--vora);
+  display: flex;
+  flex-direction: column;
+  z-index: 1000;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+.llegenda-cap {
+  padding: 18px 20px 14px;
+  border-bottom: 1px solid var(--vora);
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+}
+.llegenda-cap h1 {
+  font: 600 22px/1.15 var(--lletra-titol);
+  margin: 0;
+  letter-spacing: .2px;
+}
+.llegenda-cap p { margin: 3px 0 0; color: var(--suau); font-size: 13px; }
+.boto-tanca {
+  margin-left: auto;
+  border: 0;
+  background: transparent;
+  color: var(--suau);
+  width: 32px; height: 32px;
+  border-radius: 8px;
+  cursor: pointer;
+  font-size: 22px;
+  line-height: 1;
+}
+.boto-tanca:hover { background: #efebe2; color: var(--text); }
+
+.llegenda-cos {
+  overflow-y: auto; padding: 6px 20px 16px; flex: 1 1 auto;
+  /* Ombres que indiquen que hi ha més capes a dalt o a baix (desapareixen en arribar a l'extrem). */
+  background:
+    linear-gradient(var(--panell) 30%, transparent) top / 100% 28px no-repeat local,
+    linear-gradient(transparent, var(--panell) 70%) bottom / 100% 28px no-repeat local,
+    radial-gradient(farthest-side at 50% 0, rgba(20, 30, 35, .14), transparent) top / 100% 10px no-repeat scroll,
+    radial-gradient(farthest-side at 50% 100%, rgba(20, 30, 35, .14), transparent) bottom / 100% 10px no-repeat scroll;
+}
+.seccio { padding: 8px 0 2px; }
+.seccio + .seccio { border-top: 1px solid var(--vora); }
+.seccio h2 {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: .9px;
+  color: var(--molt-suau);
+  margin: 0 0 5px;
+}
+
+/* Selector de mapa base (control segmentat) */
+.segmentat {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  background: #ece8de;
+  padding: 4px;
+  border-radius: var(--radi);
+}
+.segmentat input { position: absolute; opacity: 0; pointer-events: none; }
+.segmentat label {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 7px 8px;
+  border-radius: 7px;
+  cursor: pointer;
+  color: var(--suau);
+  font-weight: 500;
+  user-select: none;
+}
+.segmentat input:checked + label { background: #fff; color: var(--text); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+.segmentat input:focus-visible + label { outline: 2px solid var(--mar); outline-offset: 1px; }
+.miniatura { width: 22px; height: 16px; border-radius: 4px; border: 1px solid rgba(0,0,0,.15); flex: none; }
+.miniatura.relleu { background: linear-gradient(135deg, #e9e2cf 0%, #b9b39f 45%, #e8e1cd 55%, #8e8a7b 100%); }
+.miniatura.clar { background: linear-gradient(135deg, #f4f2ec 0 55%, #cfe3ea 55% 100%); }
+.miniatura.satelit { background: linear-gradient(135deg, #5d6b3f 0%, #8a8457 35%, #b8a98a 52%, #1f4f66 52% 100%); }
+.miniatura.v1956 { background: linear-gradient(135deg, #8d8d88 0%, #c9c9c4 40%, #6f6f6a 52%, #3e3e3c 52% 100%); }
+
+/* Mesurar distàncies i altituds (etapa 23) */
+.boto-mesura svg { width: 16px; height: 16px; vertical-align: middle; }
+.leaflet-bar a.boto-mesura.actiu { background: var(--mar); color: #fff; }
+.leaflet-container.mesurant, .leaflet-container.mesurant .leaflet-interactive { cursor: crosshair; }
+.mesura {
+  position: absolute; left: 50%; bottom: 30px; transform: translateX(-50%); z-index: 900;
+  width: 300px; max-width: calc(100% - 24px); box-sizing: border-box;
+  background: var(--panell); border: 1px solid var(--vora); border-radius: var(--radi); box-shadow: var(--ombra);
+  padding: 10px 14px 12px; font-size: 13px; color: var(--text);
+}
+.mesura-cap { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
+.mesura-cap strong { font: 600 15px var(--lletra-titol); }
+.mesura .boto-tanca { width: 28px; height: 28px; font-size: 20px; }
+.mesura-ajuda { margin: 0; color: var(--suau); }
+.mesura-dades { display: grid; grid-template-columns: auto 1fr; gap: 2px 12px; margin: 0; }
+.mesura-dades dt { color: var(--suau); }
+.mesura-dades dd { margin: 0; font-weight: 600; font-variant-numeric: tabular-nums; }
+.mesura-dades dd small { font-weight: 400; color: var(--suau); }
+.mesura-perfil { display: block; width: 100%; height: 72px; margin-top: 8px; }
+.mesura-peu { display: flex; align-items: center; gap: 6px; margin-top: 8px; }
+.mesura-peu .nota { flex: 1; font-size: 11px; color: var(--molt-suau); }
+.mesura-peu button {
+  font: 500 12px var(--lletra); padding: 4px 10px; border: 1px solid var(--vora); border-radius: 999px;
+  background: #fff; color: var(--text); cursor: pointer;
+}
+.mesura-peu button:disabled { opacity: .45; cursor: default; }
+.leaflet-tooltip.mesura-etiqueta {
+  background: var(--text); color: #fff; border: 0; border-radius: 6px; box-shadow: none;
+  font: 600 12px var(--lletra); padding: 2px 7px; font-variant-numeric: tabular-nums;
+}
+.leaflet-tooltip-top.mesura-etiqueta::before { border-top-color: var(--text); }
+.leaflet-tooltip.mesura-cursor {
+  background: rgba(251, 250, 246, .95); color: var(--text); border: 1px solid var(--vora); border-radius: 6px;
+  font: 12px/1.35 var(--lletra); padding: 3px 7px; font-variant-numeric: tabular-nums;
+}
+.leaflet-tooltip-right.mesura-cursor::before { border-right-color: var(--vora); }
+@media (max-width: 720px) {
+  .mesura { left: 12px; right: 12px; bottom: 24px; transform: none; width: auto; max-width: none; }
+}
+
+/* Botons «Vés a…» i filtre per illa (etapa 22) */
+.illes-botons { display: flex; flex-wrap: wrap; gap: 5px; }
+.illes-botons button {
+  font: 500 13px var(--lletra); padding: 4px 11px; border: 1px solid var(--vora); border-radius: 999px;
+  background: #fff; color: var(--suau); cursor: pointer;
+}
+.illes-botons button:hover { color: var(--text); border-color: #cbc4b4; }
+.illes-botons button[aria-pressed="true"] { background: var(--mar); border-color: var(--mar); color: #fff; }
+.illes-botons button:focus-visible { outline: 2px solid var(--mar); outline-offset: 2px; }
+.illes-nota { margin: 6px 0 0; font-size: 12px; color: var(--molt-suau); }
+
+/* Cercador */
+.ocult { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.cercador { position: relative; padding: 14px 20px 4px; }
+.cercador .lupa { position: absolute; left: 31px; top: 25px; width: 16px; height: 16px; color: var(--molt-suau); pointer-events: none; }
+#cerca {
+  width: 100%;
+  font: inherit;
+  color: var(--text);
+  background: #fff;
+  border: 1px solid var(--vora);
+  border-radius: var(--radi);
+  padding: 9px 34px 9px 34px;
+  outline: none;
+  -webkit-appearance: none;
+  appearance: none;
+}
+#cerca::placeholder { color: var(--molt-suau); }
+#cerca:focus { border-color: var(--mar); box-shadow: 0 0 0 3px rgba(13, 101, 132, .15); }
+#cerca::-webkit-search-cancel-button { cursor: pointer; }
+.drecera {
+  position: absolute; right: 30px; top: 22px;
+  font: 600 11px var(--lletra); color: var(--molt-suau);
+  border: 1px solid var(--vora); border-radius: 5px; padding: 1px 6px; background: var(--panell);
+}
+#cerca:focus ~ .drecera, #cerca:not(:placeholder-shown) ~ .drecera { display: none; }
+#resultats {
+  position: absolute; left: 20px; right: 20px; top: calc(100% - 2px);
+  z-index: 10; list-style: none; margin: 0; padding: 4px;
+  background: #fff; border: 1px solid var(--vora); border-radius: var(--radi);
+  box-shadow: var(--ombra); max-height: min(60vh, 420px); overflow-y: auto;
+}
+#resultats li {
+  display: grid; grid-template-columns: 26px 1fr; align-items: center; column-gap: 6px;
+  padding: 7px 8px; border-radius: 7px; cursor: pointer;
+}
+#resultats li[aria-selected="true"] { background: #eef4f7; }
+#resultats li:hover { background: #f3f1ea; }
+#resultats .r-nom { font-weight: 600; }
+#resultats .r-nom mark { background: transparent; color: var(--mar); }
+#resultats .r-sub { grid-column: 2; color: var(--suau); font-size: 12px; }
+#resultats .r-buit { display: block; color: var(--suau); cursor: default; padding: 10px; }
+#resultats .r-buit:hover { background: transparent; }
+.m-municipi i { width: 14px; height: 14px; border-radius: 3px; border: 1.5px dashed #6d4c8f; background: rgba(109, 76, 143, .08); }
+.m-comarca i { width: 14px; height: 14px; border-radius: 3px; background: #a8d5a2; }
+
+/* Casella general «Totes les capes» i caselles de grup (tres estats: totes, cap, algunes «–») */
+.capa.capa-total {
+  grid-template-columns: 18px 1fr auto; margin: 10px 0 0; padding: 6px 8px;
+  border: 1px solid var(--vora); border-radius: 8px; font-weight: 600;
+}
+.capa-total + #seccions-capes .seccio:first-child { border-top: 0; }
+.grup-toggle { display: flex; align-items: center; gap: 8px; cursor: pointer; user-select: none; width: max-content; }
+.grup-toggle input { margin: 0; width: 14px; height: 14px; accent-color: var(--mar); cursor: pointer; }
+.grup-toggle:hover span { color: var(--text); }
+
+/* Senyal que batega damunt el lloc trobat */
+.senyal { pointer-events: none; }
+.senyal span {
+  position: absolute; inset: 0; border-radius: 50%;
+  border: 3px solid var(--terra); box-shadow: 0 0 0 2px #fff;
+  animation: senyal 1.4s ease-out 3;
+  opacity: 0;
+}
+@keyframes senyal { 0% { transform: scale(.35); opacity: 1; } 100% { transform: scale(1.25); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .senyal span { animation: none; opacity: 1; transform: scale(.8); } }
+
+/* Llista de capes */
+.capa {
+  display: grid;
+  grid-template-columns: 18px 26px 1fr auto;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 4px;
+  margin: 0 -4px;
+  border-radius: 7px;
+  cursor: pointer;
+  user-select: none;
+}
+.capa:hover { background: #f1eee6; }
+.capa input { margin: 0; width: 16px; height: 16px; accent-color: var(--mar); cursor: pointer; }
+.capa .nom { font-weight: 500; }
+.capa .compte { color: var(--molt-suau); font-variant-numeric: tabular-nums; font-size: 12px; }
+.capa.desactivada { cursor: default; opacity: .5; }
+.capa.desactivada:hover { background: transparent; }
+
+/* Mostres de símbol de cada capa */
+.mostra { display: grid; place-items: center; width: 26px; height: 18px; }
+.mostra i { display: block; border-radius: 50%; }
+.m-ciutat i { width: 12px; height: 12px; background: var(--text); box-shadow: 0 0 0 2px #fff, 0 0 0 3px var(--text); }
+.m-vila i { width: 9px; height: 9px; background: var(--text); box-shadow: 0 0 0 1.5px #fff; }
+.m-poble i { width: 7px; height: 7px; background: #fff; border: 2px solid var(--text); }
+.m-llogaret i { width: 5px; height: 5px; background: var(--suau); }
+.m-barri i { width: 7px; height: 7px; border-radius: 2px; background: var(--terra); }
+.m-termes i { width: 24px; height: 0; border-radius: 0; border-top: 1.5px dashed #6d4c8f; }
+.m-comarques i { width: 22px; height: 14px; border-radius: 3px; background: linear-gradient(90deg, #f2c48d 0 33%, #a8d5a2 33% 66%, #b9c7ec 66%); opacity: .9; }
+.m-muntanya i, .m-turo i { width: 0; height: 0; border-radius: 0; background: none;
+  border-left: 7px solid transparent; border-right: 7px solid transparent; border-bottom: 12px solid #6b4a2b; }
+.m-turo i { border-left-width: 5px; border-right-width: 5px; border-bottom: 8px solid #8a6d4d; }
+.m-torrent i { width: 24px; height: 8px; border-radius: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='8'%3E%3Cpath d='M1 4 Q4 0.5 7 4 T13 4 T19 4 T23 4' fill='none' stroke='%232f7fb5' stroke-width='1.8' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat; }
+.m-embassament i { width: 18px; height: 12px; border-radius: 6px 8px 5px 9px; background: #8cc0e0; border: 1.5px solid #2f7fb5; }
+.m-far i { width: 16px; height: 18px; border-radius: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='18' viewBox='0 0 16 18'%3E%3Ccircle cx='8' cy='3.5' r='2.6' fill='%23f2b705' stroke='%23fff' stroke-width='1'/%3E%3Cpath d='M6 6.5h4l2 10H4z' fill='%23a3322a' stroke='%23fff' stroke-width='1' stroke-linejoin='round'/%3E%3Crect x='4.9' y='10.4' width='6.2' height='1.8' fill='%23fff'/%3E%3C/svg%3E") no-repeat; }
+.m-platja i { width: 16px; height: 10px; border-radius: 8px 8px 3px 3px; background: #f1dca6; border: 1.5px solid #c9a04a; }
+.m-badia i { width: 20px; height: 14px; border-radius: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='14'%3E%3Cpath d='M1 1.5 Q10 22 19 1.5' fill='%23a9cfe2' stroke='%23c9a04a' stroke-width='2.2' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat; }
+.m-cap i { width: 0; height: 0; border-radius: 0; background: none;
+  border-top: 5px solid transparent; border-bottom: 5px solid transparent; border-left: 10px solid #5b6b73; }
+.m-espai-terra i { width: 18px; height: 12px; border-radius: 3px; background: rgba(90, 160, 74, .35); border: 1.5px solid #3d7f35; }
+.m-espai-mar i { width: 18px; height: 12px; border-radius: 3px; border: 1.5px solid #1f7a8c;
+  background: repeating-linear-gradient(135deg, rgba(31, 122, 140, .6) 0 1.4px, rgba(31, 122, 140, .08) 1.4px 4px); }
+.m-jaciment i { width: 16px; height: 14px; border-radius: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='14'%3E%3Cpath d='M5 1.5h6l3.6 11h-13.2z' fill='%2394591f' stroke='%23fff' stroke-width='1.2' stroke-linejoin='round'/%3E%3Cpath d='M3.4 7.4h9.2' stroke='%23fff' stroke-opacity='.65' stroke-width='.9'/%3E%3C/svg%3E") no-repeat; }
+.m-castell i { width: 16px; height: 14px; border-radius: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='14'%3E%3Cpath d='M2 13V2h2.4v2.2h2.2V2h2.8v2.2h2.2V2H14v11z' fill='%233d4756' stroke='%23fff' stroke-width='1.1' stroke-linejoin='round'/%3E%3Cpath d='M6.8 13v-2.6a1.2 1.2 0 0 1 2.4 0V13z' fill='%23fff'/%3E%3C/svg%3E") no-repeat; }
+.m-torre i { width: 12px; height: 16px; border-radius: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='16'%3E%3Cpath d='M3.2 15V5.4H2.2V1.2h1.9v1.6h1.2V1.2h1.4v1.6h1.2V1.2h1.9v4.2h-1V15z' fill='%236b4f3a' stroke='%23fff' stroke-width='1.1' stroke-linejoin='round'/%3E%3Crect x='5.3' y='7' width='1.4' height='2.4' fill='%23fff'/%3E%3C/svg%3E") no-repeat; }
+.m-santuari i { width: 14px; height: 16px; border-radius: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='16'%3E%3Cpath d='M7 0.8v3.6M5.3 2.3h3.4' stroke='%238a2846' stroke-width='1.3'/%3E%3Cpath d='M2.2 15V8.4L7 4.6l4.8 3.8V15z' fill='%238a2846' stroke='%23fff' stroke-width='1' stroke-linejoin='round'/%3E%3Cpath d='M5.8 15v-2.6a1.2 1.2 0 0 1 2.4 0V15z' fill='%23fff'/%3E%3C/svg%3E") no-repeat; }
+.m-cova i { width: 16px; height: 12px; border-radius: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='12'%3E%3Cpath d='M1.5 11.5a6.5 6.5 0 0 1 13 0z' fill='%235c4a3d' stroke='%23fff' stroke-width='1'/%3E%3Cpath d='M5.2 11.5a2.8 2.8 0 0 1 5.6 0z' fill='%231c1612'/%3E%3C/svg%3E") no-repeat; }
+.m-possessio i { width: 16px; height: 14px; border-radius: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='14'%3E%3Cpath d='M1.6 13V6.4L8 1.6l6.4 4.8V13z' fill='%236f6b2a' stroke='%23fff' stroke-width='1.1' stroke-linejoin='round'/%3E%3Crect x='6.8' y='8.6' width='2.4' height='4.4' fill='%23fff'/%3E%3C/svg%3E") no-repeat; }
+.m-ruta i { width: 24px; height: 4px; border-radius: 2px; background: repeating-linear-gradient(90deg, #c8102e 0 6px, #fff 6px 9px);
+  box-shadow: 0 0 0 1px #c8102e; }
+.m-coll i { width: 16px; height: 12px; border-radius: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='12'%3E%3Cpath d='M1 11L4.6 2.6 8 7.2l3.4-4.6L15 11z' fill='%238a6a45' stroke='%23fff' stroke-width='1.1' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat; }
+.m-mirador i { width: 16px; height: 12px; border-radius: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='12'%3E%3Ccircle cx='4.6' cy='7' r='3.6' fill='%23b4530a' stroke='%23fff' stroke-width='1'/%3E%3Ccircle cx='11.4' cy='7' r='3.6' fill='%23b4530a' stroke='%23fff' stroke-width='1'/%3E%3Crect x='5.6' y='2.4' width='4.8' height='3.4' fill='%23b4530a'/%3E%3C/svg%3E") no-repeat; }
+.m-aeroport i { width: 16px; height: 16px; border-radius: 0; background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16'%3E%3Cpath d='M8 1l1 1.6v4l5.6 2.6v1.4L9 9.4v3l1.8 1.4v1.2L8 14.2l-2.8.8v-1.2L7 12.4v-3L1.4 10.6V9.2L7 6.6v-4z' fill='%2334495e' stroke='%23fff' stroke-width='.8' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat; }
+.m-tren i { width: 24px; height: 5px; border-radius: 0; background: repeating-linear-gradient(90deg, #2d3748 0 4px, #fff 4px 8px);
+  box-shadow: 0 0 0 1.5px #2d3748; }
+.m-vaixell i { width: 24px; height: 0; border-radius: 0; border-top: 2px dashed #1f5f8b; }
+.m-illes i { width: auto; height: auto; border-radius: 0; font: italic 600 13px var(--lletra-titol); color: var(--mar); }
+
+.llegenda-peu {
+  border-top: 1px solid var(--vora);
+  padding: 10px 20px 12px;
+  color: var(--molt-suau);
+  font-size: 11.5px;
+}
+.llegenda-peu a { color: var(--suau); }
+
+/* Botó per obrir la llegenda (quan és tancada o al mòbil) */
+#obre-llegenda {
+  position: absolute;
+  top: calc(12px + env(safe-area-inset-top, 0px));
+  right: 12px;
+  z-index: 1001;
+  border: 1px solid var(--vora);
+  background: var(--panell);
+  color: var(--text);
+  border-radius: 999px;
+  padding: 9px 14px 9px 12px;
+  font: 600 13px var(--lletra);
+  box-shadow: var(--ombra);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+#obre-llegenda svg { width: 18px; height: 18px; }
+#obre-llegenda[hidden] { display: none; }
+
+body.llegenda-tancada #llegenda { display: none; }
+
+/* ===================================================================== Fitxa (popup) */
+.fitxa-popup .leaflet-popup-content-wrapper {
+  border-radius: 14px; box-shadow: var(--ombra); background: var(--panell); padding: 0; overflow: hidden;
+}
+.fitxa-popup .leaflet-popup-tip { background: var(--panell); }
+.fitxa-popup .leaflet-popup-content { margin: 0; line-height: 1.4; }
+.fitxa-popup a.leaflet-popup-close-button {
+  top: 8px; right: 8px; width: 26px; height: 26px; border-radius: 50%; font: 18px/24px var(--lletra);
+  background: rgba(251, 250, 246, .92); color: var(--text); box-shadow: 0 1px 3px rgba(0, 0, 0, .2);
+}
+.fitxa-img { display: block; width: 100%; height: 140px; object-fit: cover; background: #e9e5da; }
+.fitxa-cos { padding: 12px 16px 14px; }
+.fitxa h3 { font: 600 20px/1.2 var(--lletra-titol); margin: 2px 28px 3px 0; color: var(--text); }
+/* Escut i bandera del municipi, a la dreta del títol */
+.fitxa-simbols { float: right; display: flex; gap: 6px; align-items: flex-start; margin: 2px 0 4px 8px; }
+.fitxa-simbols img { height: 46px; width: auto; max-width: 70px; object-fit: contain; }
+.fitxa-simbols img.bandera { height: 30px; border: 1px solid var(--vora); }
+.fitxa-cat { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .8px; color: var(--mar); }
+.fitxa-lloc { color: var(--suau); font-size: 13px; }
+.fitxa-dades { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; margin: 10px 0 0; font-size: 12.5px; }
+.fitxa-dades dt { color: var(--molt-suau); }
+.fitxa-dades dd { margin: 0; font-variant-numeric: tabular-nums; }
+.fitxa-wiki { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--vora); }
+.fitxa-resum {
+  margin: 0; font-size: 13.5px; color: var(--text);
+  display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden;
+}
+.fitxa-avis {
+  display: inline-block; margin-top: 8px; font-size: 11.5px; color: #7a4a14;
+  background: #fbefd9; border-radius: 6px; padding: 2px 8px;
+}
+.fitxa-boto {
+  display: flex; align-items: center; justify-content: center; gap: 6px; margin-top: 11px;
+  background: var(--mar); color: #fff !important; text-decoration: none; font-weight: 600; font-size: 13px;
+  border-radius: 9px; padding: 8px 12px;
+}
+.fitxa-boto::after { content: "↗"; font-weight: 400; }
+.fitxa-boto:hover { background: var(--mar-fosc); }
+.fitxa-boto:focus-visible { outline: 2px solid var(--mar-fosc); outline-offset: 2px; }
+.fitxa-font { margin-top: 7px; font-size: 10.5px; color: var(--molt-suau); text-align: center; }
+.fitxa-sense { font-size: 13px; color: var(--suau); background: #f3f0e8; border-radius: 9px; padding: 9px 11px; }
+.fitxa-sense p { margin: 0 0 4px; }
+.fitxa-sense a { color: var(--mar); font-weight: 600; }
+.fitxa-error { margin: 0; font-size: 13px; color: var(--terra); }
+.fitxa-esquelet span {
+  display: block; height: 10px; margin: 7px 0; border-radius: 5px;
+  background: linear-gradient(90deg, #ece8de 0%, #f6f3ec 50%, #ece8de 100%); background-size: 200% 100%;
+  animation: esquelet 1.2s linear infinite;
+}
+@keyframes esquelet { from { background-position: 100% 0; } to { background-position: -100% 0; } }
+@media (prefers-reduced-motion: reduce) { .fitxa-esquelet span { animation: none; } }
+
+/* ===================================================================== Mòbil */
+@media (max-width: 720px) {
+  #llegenda {
+    position: absolute;
+    top: 0; right: 0; bottom: 0;
+    width: min(88vw, var(--panell-amplada));
+    box-shadow: var(--ombra);
+    transform: translateX(0);
+    transition: transform .22s ease;
+  }
+  #llegenda { transition: transform .22s ease, visibility 0s; }
+  /* Tancada: fora de la pantalla i inaccessible (ni amb el tabulador) quan acaba l'animació. */
+  body.llegenda-tancada #llegenda {
+    display: flex; transform: translateX(105%); visibility: hidden;
+    transition: transform .22s ease, visibility 0s linear .22s;
+  }
+}
+</style>
+</head>
+<body>
+
+<div id="mapa" role="region" aria-label="Mapa de les Illes Balears"></div>
+
+<button id="obre-llegenda" type="button" aria-controls="llegenda" aria-expanded="true" hidden>
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2 2 7l10 5 10-5-10-5Z"/><path d="m2 17 10 5 10-5"/><path d="m2 12 10 5 10-5"/></svg>
+  Cerca i capes
+</button>
+
+<aside id="llegenda" aria-label="Llegenda i capes del mapa">
+  <header class="llegenda-cap">
+    <div>
+      <h1>Illes Balears</h1>
+      <p>Mapa interactiu de pobles i territori</p>
+    </div>
+    <button class="boto-tanca" id="tanca-llegenda" type="button" aria-label="Amaga la llegenda" title="Amaga la llegenda">×</button>
+  </header>
+
+  <div class="cercador" role="search">
+    <label for="cerca" class="ocult">Cerca un lloc</label>
+    <svg class="lupa" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+    <input id="cerca" type="search" placeholder="Cerca un poble, municipi o illa…" autocomplete="off" spellcheck="false"
+           role="combobox" aria-expanded="false" aria-controls="resultats" aria-autocomplete="list">
+    <kbd class="drecera" title="Prem / per cercar">/</kbd>
+    <ul id="resultats" role="listbox" aria-label="Resultats de la cerca" hidden></ul>
+  </div>
+
+  <div class="llegenda-cos">
+    <section class="seccio" aria-labelledby="t-illa">
+      <h2 id="t-illa">Vés a</h2>
+      <div class="illes-botons" id="illes-botons" role="group" aria-labelledby="t-illa"></div>
+      <p class="illes-nota" id="illes-nota" hidden></p>
+    </section>
+    <section class="seccio" aria-labelledby="t-base">
+      <h2 id="t-base">Mapa base</h2>
+      <div class="segmentat" role="radiogroup" aria-labelledby="t-base">
+        <input type="radio" name="base" id="base-relleu" value="relleu" checked>
+        <label for="base-relleu"><span class="miniatura relleu"></span>Relleu</label>
+        <input type="radio" name="base" id="base-clar" value="clar">
+        <label for="base-clar"><span class="miniatura clar"></span>Clar</label>
+        <input type="radio" name="base" id="base-satelit" value="satelit">
+        <label for="base-satelit" title="Ortofoto actual (PNOA, Instituto Geográfico Nacional)"><span class="miniatura satelit"></span>Satèl·lit</label>
+        <input type="radio" name="base" id="base-1956" value="1956">
+        <label for="base-1956" title="Ortofoto del vol de 1956-57 (IDEIB, Govern de les Illes Balears)"><span class="miniatura v1956"></span>1956</label>
+      </div>
+    </section>
+    <label class="capa capa-total" title="Mostra o amaga totes les capes">
+      <input type="checkbox" id="totes-capes">
+      <span class="nom">Totes les capes</span>
+      <span class="compte" id="compte-actives"></span>
+    </label>
+    <div id="seccions-capes"></div>
+  </div>
+
+  <footer class="llegenda-peu" id="peu">
+    Dades: © <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">col·laboradors d'OpenStreetMap</a>
+    (<a href="https://opendatacommons.org/licenses/odbl/" target="_blank" rel="noopener">ODbL</a>) ·
+    <a href="https://ca.wikipedia.org" target="_blank" rel="noopener">Viquipèdia</a> ·
+    espais protegits: <a href="https://ideib.caib.es" target="_blank" rel="noopener">IDEIB</a> (Govern de les Illes Balears) ·
+    patrimoni: <a href="https://www.wikidata.org" target="_blank" rel="noopener">Wikidata</a>
+  </footer>
+</aside>
+
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+        integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"
+        integrity="sha256-vpYzxNhw4m+zfxz+XFp3GBZnEUAD6hYgeseFDY2ordE=" crossorigin=""></script>
+<script src="https://unpkg.com/@maplibre/maplibre-gl-leaflet@0.0.22/leaflet-maplibre-gl.js"
+        integrity="sha256-WezY0rMnedJPG9Jrh8iJDyfkpueFjZk70X5Nh45tJnc=" crossorigin=""></script>
+<script>
+"use strict";
+
+/* Dades incrustades per eines/5_construeix.py (null a la plantilla sense construir). */
+const DADES = /*__DADES__*/null;
+
+/* ===================================================================== Configuració */
+const BALEARS = L.latLngBounds([38.62, 1.15], [40.10, 4.35]);
+
+const ATR_BASE = '<a href="https://openfreemap.org" target="_blank" rel="noopener">OpenFreeMap</a> ' +
+  '© <a href="https://www.openmaptiles.org/" target="_blank" rel="noopener">OpenMapTiles</a> ' +
+  '© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">col·laboradors d\'OpenStreetMap</a>';
+const ATR_RELLEU = 'Relleu: <a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Terrain Tiles (Mapzen/AWS)</a>';
+
+/* Mapa base vectorial (OpenFreeMap, sense clau). Se'n treuen tots els noms i icones: els noms els posen
+   les nostres capes, amb la toponímia revisada. El mode «Relleu» hi afegeix un ombrejat calculat del MDT. */
+const ESTIL_BASE = "https://tiles.openfreemap.org/styles/liberty";
+const DEM_TERRARIUM = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png";
+/* Ortofotos (etapa 23). PNOA: rajoles ja fetes en la projecció del mapa web. 1956: l'IDEIB només en té rajoles en
+   UTM 31N, i per això es demana cada rajola al servei «export» (que la reprojecta); és més lenta. */
+const BASES = ["relleu", "clar", "satelit", "1956"];
+const ORTO_ACTUAL = "https://www.ign.es/wmts/pnoa-ma?request=GetTile&service=WMTS&version=1.0.0&layer=OI.OrthoimageCoverage" +
+  "&style=default&tilematrixset=GoogleMapsCompatible&tilematrix={z}&tilerow={y}&tilecol={x}&format=image/jpeg";
+const ORTO_1956 = "https://ideib.caib.es/geoserveis/rest/services/imatges/GOIB_Ortofoto_1956_IB/MapServer/export" +
+  "?bbox={bbox-epsg-3857}&bboxSR=3857&imageSR=3857&size=512,512&format=jpg&f=image";
+const ATR_ORTO = 'Ortofoto: <a href="https://pnoa.ign.es" target="_blank" rel="noopener">PNOA</a> © ' +
+  '<a href="https://www.ign.es" target="_blank" rel="noopener">Instituto Geográfico Nacional</a>';
+const ATR_1956 = 'Ortofoto de 1956: <a href="https://ideib.caib.es" target="_blank" rel="noopener">IDEIB</a> ' +
+  "(Govern de les Illes Balears) · vol de 1956-57: CECAF";
+
+/* Grups i capes de la llegenda. `gl` = capes de MapLibre que s'encenen/apaguen amb cada casella. */
+const nNuclis = (d, cat) => d.nuclis.features.filter(f => f.properties.cat === cat).length;
+const GRUPS_CAPES = [
+  { titol: "Població", capes: [
+    { id: "ciutat",   nom: "Ciutat",    mostra: "ciutat",   actiu: true,  compte: d => nNuclis(d, "Ciutat"),
+      gl: ["nucli-ciutat"] },
+    { id: "vila",     nom: "Viles",     mostra: "vila",     actiu: true,  compte: d => nNuclis(d, "Vila"),
+      gl: ["nucli-vila"] },
+    { id: "poble",    nom: "Pobles",    mostra: "poble",    actiu: true,  compte: d => nNuclis(d, "Poble"),
+      gl: ["nucli-poble"] },
+    { id: "llogaret", nom: "Llogarets", mostra: "llogaret", actiu: false, compte: d => nNuclis(d, "Llogaret"),
+      gl: ["nucli-llogaret"] },
+    { id: "barri",    nom: "Barris",    mostra: "barri",    actiu: false, compte: d => d.barris.features.length,
+      gl: ["nucli-barri"] },
+  ]},
+  { titol: "Divisions", capes: [
+    { id: "termes",    nom: "Termes municipals", mostra: "termes",    actiu: true,  compte: d => d.municipis.features.length,
+      gl: ["termes-fons", "termes-linia", "termes-text"] },
+    { id: "comarques", nom: "Comarques",         mostra: "comarques", actiu: false, compte: d => d.comarques.features.length,
+      gl: ["comarques-fons", "comarques-linia", "comarques-text", "comarques-text-linia"] },
+    { id: "illes",     nom: "Illes i illots",    mostra: "illes",     actiu: true,  compte: d => d.illes_et.features.length,
+      gl: ["illes-fons", "illes-linia", "text-illa-gran", "text-illa", "text-illot"] },
+  ]},
+  { titol: "Relleu i aigua", capes: [
+    { id: "muntanya", nom: "Muntanyes (≥ 500 m)", mostra: "muntanya", actiu: true,
+      compte: d => d.cims.features.filter(f => f.properties.cat === "Muntanya").length, gl: ["nucli-muntanya"] },
+    { id: "turo",     nom: "Turons",              mostra: "turo",     actiu: false,
+      compte: d => d.cims.features.filter(f => f.properties.cat === "Turó").length, gl: ["nucli-turo"] },
+    { id: "coll",     nom: "Colls",               mostra: "coll",     actiu: true,
+      compte: d => d.colls.features.length, gl: ["nucli-coll"] },
+    { id: "torrent",  nom: "Torrents",            mostra: "torrent",  actiu: true,
+      compte: d => d.torrents.features.length, gl: ["torrents-ressalt", "torrents-linia", "torrents-text"] },
+    { id: "embassament", nom: "Embassaments",     mostra: "embassament", actiu: true,
+      compte: d => d.embassaments.features.length,
+      gl: ["embassaments-fons", "embassaments-linia", "text-embassament", "text-embassament-petit"] },
+    /* Coves (etapa 18): les notables es veuen des de més lluny; avencs, balmes i la resta, només de prop */
+    { id: "cova", nom: "Coves i avencs", mostra: "cova", actiu: true, compte: d => d.coves.features.length,
+      gl: ["nucli-cova", "nucli-cova-petita"] },
+  ]},
+  { titol: "Costa", capes: [
+    { id: "far", nom: "Fars", mostra: "far", actiu: true, compte: d => d.fars.features.length, gl: ["nucli-far"] },
+    { id: "platja", nom: "Platges i cales", mostra: "platja", actiu: true, compte: d => d.platges_et.features.length,
+      gl: ["platges-fons", "platges-linia", "nucli-platja"] },
+    { id: "badia", nom: "Badies", mostra: "badia", actiu: true, compte: d => d.badies.features.length,
+      gl: ["text-badia"] },
+    { id: "cap", nom: "Caps i puntes", mostra: "cap", actiu: false, compte: d => d.caps.features.length,
+      gl: ["nucli-cap"] },
+  ]},
+  /* Espais protegits (etapa 16): un parc pot tenir part terrestre i part marina; cada part va a la seva capa. */
+  { titol: "Espais protegits", capes: [
+    { id: "espai-terra", nom: "Espais naturals terrestres", mostra: "espai-terra", actiu: true,
+      compte: d => d.espais_et.features.filter(f => f.properties.parts.includes("t")).length,
+      gl: ["espais-terra-fons", "espais-terra-linia", "text-espai-terra", "text-espai-terra-petit"] },
+    { id: "espai-mar", nom: "Espais marins i reserves marines", mostra: "espai-mar", actiu: true,
+      compte: d => d.espais_et.features.filter(f => f.properties.parts.includes("m")).length,
+      gl: ["espais-mar-fons", "espais-mar-ratlles", "espais-mar-linia", "text-espai-mar", "text-espai-mar-petit"] },
+  ]},
+  /* Patrimoni (etapa 17): béns d'interès cultural de Wikidata */
+  { titol: "Patrimoni", capes: [
+    { id: "jaciment", nom: "Talaiots, navetes i jaciments", mostra: "jaciment", actiu: true,
+      compte: d => d.patrimoni.features.filter(f => f.properties.cat === "Jaciment").length, gl: ["nucli-jaciment"] },
+    { id: "castell", nom: "Castells i fortaleses", mostra: "castell", actiu: true,
+      compte: d => d.patrimoni.features.filter(f => f.properties.cat === "Castell").length, gl: ["nucli-castell"] },
+    { id: "torre", nom: "Torres de defensa i talaies", mostra: "torre", actiu: true,
+      compte: d => d.patrimoni.features.filter(f => f.properties.cat === "Torre").length, gl: ["nucli-torre"] },
+    { id: "santuari", nom: "Santuaris, monestirs i ermites", mostra: "santuari", actiu: true,
+      compte: d => d.patrimoni.features.filter(f => f.properties.cat === "Santuari").length, gl: ["nucli-santuari"] },
+    { id: "possessio", nom: "Possessions", mostra: "possessio", actiu: true,
+      compte: d => d.patrimoni.features.filter(f => f.properties.cat === "Possessió").length, gl: ["nucli-possessio"] },
+  ]},
+  /* Rutes (etapa 19): GR 221, GR 222 i GR 223; miradors (etapa 20) */
+  { titol: "Rutes i miradors", capes: [
+    { id: "ruta", nom: "Rutes de senderisme (GR)", mostra: "ruta", actiu: true, compte: d => d.rutes.features.length,
+      gl: ["rutes-vora", "rutes-linia", "rutes-text"] },
+    { id: "mirador", nom: "Miradors", mostra: "mirador", actiu: true, compte: d => d.miradors.features.length,
+      gl: ["nucli-mirador"] },
+  ]},
+  /* Transport (etapa 20) */
+  { titol: "Transport", capes: [
+    { id: "tren", nom: "Tren, metro i tramvia", mostra: "tren", actiu: true,
+      compte: d => d.linies.features.filter(f => f.properties.grup === "tren").length,
+      gl: ["tren-vora", "tren-linia", "nucli-estacio"] },
+    { id: "vaixell", nom: "Ports i línies de vaixell", mostra: "vaixell", actiu: true,
+      compte: d => d.transport.features.filter(f => f.properties.cat === "Port").length,
+      gl: ["ferris-linia", "ferris-text", "nucli-port", "nucli-esportiu"] },
+    { id: "aeroport", nom: "Aeroports", mostra: "aeroport", actiu: true,
+      compte: d => d.transport.features.filter(f => f.properties.cat === "Aeroport").length, gl: ["nucli-aeroport"] },
+  ]},
+];
+
+/* ===================================================================== Preferències (per visitant) */
+const PREF_CLAU = "mapa-balears:v1";
+function llegeixPrefs() {
+  try { return JSON.parse(localStorage.getItem(PREF_CLAU)) || {}; } catch (e) { return {}; }
+}
+function desaPrefs(canvis) {
+  try { localStorage.setItem(PREF_CLAU, JSON.stringify({ ...llegeixPrefs(), ...canvis })); } catch (e) { /* sense emmagatzematge */ }
+}
+const prefs = llegeixPrefs();
+
+/* Estat de l'enllaç per compartir (etapa 22; vegeu desaAdreca, al final). Fins que s'acaba de preparar la pàgina
+   no s'escriu l'adreça. */
+let fitxaOberta = null;  // identificador de l'element de la fitxa oberta
+let aplicantAdreca = true;
+let adrecaPendent = 0;
+
+/* ===================================================================== Mapa */
+const mapa = L.map("mapa", {
+  zoomSnap: 0.25,
+  zoomDelta: 0.5,
+  minZoom: 7,
+  maxZoom: 17,
+  maxBounds: BALEARS.pad(0.45),
+  maxBoundsViscosity: 0.7,
+  attributionControl: false,
+});
+L.control.attribution({ prefix: '<a href="https://leafletjs.com" target="_blank" rel="noopener">Leaflet</a>' }).addTo(mapa);
+L.control.scale({ imperial: false, position: "bottomleft" }).addTo(mapa);
+
+function vistaInicial(animat) {
+  /* En pantalles estretes (mòbil vertical) les illes s'ajusten a l'amplada sense marge. */
+  const estreta = mapa.getSize().x < 560;
+  mapa.fitBounds(estreta ? L.latLngBounds([38.64, 1.2], [40.08, 4.33]) : BALEARS,
+                 { padding: estreta ? [0, 0] : [12, 12], animate: !!animat });
+}
+vistaInicial(false);
+
+/* Botó «tornar a la vista inicial» dins el control de zoom */
+const BotoInici = L.Control.extend({
+  options: { position: "topleft" },
+  onAdd() {
+    const div = L.DomUtil.create("div", "leaflet-bar");
+    const a = L.DomUtil.create("a", "boto-inici", div);
+    a.href = "#";
+    a.title = "Torna a veure totes les illes";
+    a.setAttribute("role", "button");
+    a.setAttribute("aria-label", "Torna a veure totes les illes");
+    a.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V21h14V9.5"/></svg>';
+    L.DomEvent.on(a, "click", e => { L.DomEvent.preventDefault(e); vistaInicial(true); });
+    L.DomEvent.disableClickPropagation(div);
+    return div;
+  },
+});
+new BotoInici().addTo(mapa);
+
+/* ===================================================================== Mapes base */
+function avisMapa(text) {
+  const div = document.createElement("div");
+  div.className = "avis-mapa";
+  div.setAttribute("role", "status");
+  div.textContent = text;
+  document.getElementById("mapa").appendChild(div);
+}
+
+/* Converteix l'estil d'OpenFreeMap en el nostre: sense noms ni icones, amb una capa d'ombrejat (oculta en mode «Clar»). */
+const COLOR_MAR = "#a9cfe2";
+
+function preparaEstil(estil) {
+  estil.layers = estil.layers.filter(l => l.type !== "symbol");
+  /* Mar més suau que el blau saturat de l'estil original. */
+  for (const l of estil.layers) {
+    if (l["source-layer"] === "water" && l.type === "fill") l.paint = { ...l.paint, "fill-color": COLOR_MAR };
+  }
+  estil.sources.relleu_dem = {
+    /* (maxzoom 13: a z14 hi ha una franja sense dades que travessa Menorca; les dades de z13 són les mateixes) */
+    type: "raster-dem", tiles: [DEM_TERRARIUM], encoding: "terrarium", tileSize: 256, maxzoom: 13,
+  };
+  const ombrejat = {
+    id: "ombrejat", type: "hillshade", source: "relleu_dem",
+    layout: { visibility: "none" },
+    paint: {
+      "hillshade-exaggeration": 0.45,
+      "hillshade-shadow-color": "#4a3f2c",
+      "hillshade-highlight-color": "#fffdf5",
+      "hillshade-accent-color": "#6b5d45",
+      "hillshade-illumination-anchor": "viewport",
+    },
+  };
+  /* Davall de l'aigua: el MDT també té el relleu del fons marí, i no el volem veure. */
+  const iAigua = estil.layers.findIndex(l => l.id === "water");
+  estil.layers.splice(iAigua >= 0 ? iAigua : estil.layers.length, 0, ombrejat);
+  return estil;
+}
+
+let capaBase = null;
+let baseActual = BASES.includes(prefs.base) ? prefs.base : "relleu";
+
+function aplicaMapaBase() {
+  const gl = capaBase && capaBase.getMaplibreMap();
+  const mostra = (id, si) => { if (gl && gl.getLayer(id)) gl.setLayoutProperty(id, "visibility", si ? "visible" : "none"); };
+  mostra("ombrejat", baseActual === "relleu");
+  mostra("orto-actual", baseActual === "satelit");
+  mostra("orto-1956", baseActual === "1956");
+  if (capaBase) {
+    const atr = { relleu: ATR_RELLEU, satelit: ATR_ORTO, 1956: ATR_1956 };
+    for (const a of Object.values(atr)) mapa.attributionControl.removeAttribution(a);
+    if (atr[baseActual]) mapa.attributionControl.addAttribution(atr[baseActual]);
+  }
+  document.documentElement.dataset.base = baseActual;
+}
+
+/* Ortofotos: damunt el mapa base i davall de les nostres capes. Ocultes, no es descarrega cap rajola. */
+function afegeixOrtos(gl) {
+  gl.addSource("orto-actual", { type: "raster", tiles: [ORTO_ACTUAL], tileSize: 256, maxzoom: 19 });
+  gl.addSource("orto-1956", { type: "raster", tiles: [ORTO_1956], tileSize: 512, maxzoom: 18 });
+  gl.addLayer({ id: "orto-actual", type: "raster", source: "orto-actual", layout: { visibility: "none" } });
+  gl.addLayer({ id: "orto-1956", type: "raster", source: "orto-1956", layout: { visibility: "none" },
+                paint: { "raster-fade-duration": 200 } });
+}
+
+function posaMapaBase(nom, desa = true) {
+  baseActual = BASES.includes(nom) ? nom : "relleu";
+  document.getElementById(`base-${baseActual}`).checked = true;
+  if (desa) desaPrefs({ base: baseActual });
+  aplicaMapaBase();
+  desaAdreca();
+}
+
+fetch(ESTIL_BASE)
+  .then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
+  .then(estil => {
+    capaBase = L.maplibreGL({ style: preparaEstil(estil), attribution: ATR_BASE, interactive: false }).addTo(mapa);
+    const gl = capaBase.getMaplibreMap();
+    const quanCarregat = () => { aplicaMapaBase(); afegeixCapes(gl); };
+    if (gl.isStyleLoaded()) quanCarregat(); else gl.once("load", quanCarregat);
+    /* Marca per a les proves automàtiques (eines/captura.py): el mapa base ja s'ha dibuixat. */
+    gl.on("idle", () => { document.documentElement.dataset.mapaBase = "llest"; });
+    gl.on("error", e => console.warn("Mapa base:", e.error && e.error.message));
+  })
+  .catch(err => {
+    console.error("Mapa base:", err);
+    avisMapa("No s'ha pogut carregar el mapa base: es mostren només les dades del mapa.");
+    /* Estil mínim de reserva: mar + terra (polígons dels municipis). Les lletres encara vénen d'OpenFreeMap;
+       si tampoc no responen, es veuran els polígons però no els noms. */
+    const reserva = {
+      version: 8,
+      glyphs: "https://tiles.openfreemap.org/fonts/{fontstack}/{range}.pbf",
+      sources: {},
+      layers: [{ id: "fons", type: "background", paint: { "background-color": COLOR_MAR } }],
+    };
+    const atrDades = `© <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">col·laboradors d'OpenStreetMap</a>`;
+    capaBase = L.maplibreGL({ style: reserva, attribution: atrDades, interactive: false }).addTo(mapa);
+    const gl = capaBase.getMaplibreMap();
+    const quanCarregat = () => afegeixCapes(gl, { ambTerra: true });
+    if (gl.isStyleLoaded()) quanCarregat(); else gl.once("load", quanCarregat);
+    gl.on("idle", () => { document.documentElement.dataset.mapaBase = "llest"; });
+  });
+
+posaMapaBase(baseActual, false);  // (en carregar no es desa res)
+document.querySelectorAll('input[name="base"]').forEach(r =>
+  r.addEventListener("change", () => posaMapaBase(r.value)));
+
+/* ===================================================================== Capes de dades (dibuixades per MapLibre) */
+/* El connector posa zoom de MapLibre = zoom de Leaflet − 1. Tots els zooms d'aquí s'escriuen en «zoom de Leaflet»
+   (el que veu l'usuari) i Z() els converteix. */
+const Z = z => z - 1;
+const Zmin = z => Math.max(0, Z(z));  // minzoom/maxzoom de capa no poden ser negatius
+const LLETRA = { normal: ["Noto Sans Regular"], negreta: ["Noto Sans Bold"], cursiva: ["Noto Sans Italic"] };
+const COLOR = {
+  text: "#1d2a31", suau: "#4b5c64", halo: "#fbfaf6",
+  termes: "#6d4c8f", mar: "#0f5f7c", barri: "#9a4a27", comarca: "#3a3024",
+  muntanya: "#6b4a2b", turo: "#8a6d4d", aigua: "#2f7fb5", far: "#a3322a", embassament: "#8cc0e0",
+  platja: "#9a6a10", platjaFons: "#f1dca6", platjaVora: "#d9b766", cap: "#5b6b73",
+  espai: "#2a6425", espaiFons: "#4e9a3e", espaiVora: "#2f7a2a", espaiMar: "#1f7a8c",
+  jaciment: "#94591f", castell: "#3d4756", torre: "#6b4f3a", santuari: "#8a2846", cova: "#5c4a3d", possessio: "#6f6b2a",
+  coll: "#8a6a45", mirador: "#b4530a", tren: "#2d3748", vaixell: "#1f5f8b", aeroport: "#34495e",
+  ruta: "#c8102e",
+};
+const COLORS_COMARQUES = ["#e9a36b", "#86c08a", "#8fa7e0", "#e9877c", "#b88fd6", "#e3c75a", "#6fc2bb", "#d49a73", "#a6c46a"];
+
+/* Valor que creix amb el zoom: perZoom([zoom, valor], [zoom, valor], …) */
+const perZoom = (...parells) => ["interpolate", ["linear"], ["zoom"], ...parells.flatMap(([z, v]) => [Z(z), v])];
+const HALO = { "text-halo-color": COLOR.halo, "text-halo-width": 1.6, "text-halo-blur": 0.3 };
+const SURT = ["case", ["boolean", ["feature-state", "hover"], false]];  // per ressaltar en passar-hi el ratolí
+/* Gruix de vora que creix amb el zoom i es fa més gruixut en passar-hi el ratolí. (MapLibre no admet el zoom dins
+   un «case»: ha d'anar a fora, i el «case» a cada valor.) */
+const vora = (ressaltat, ...parells) => ["interpolate", ["linear"], ["zoom"],
+  ...parells.flatMap(([z, v]) => [Z(z), [...SURT, ressaltat, v]])];
+const TEXT_COMARCA = {
+  "text-field": ["get", "nom"], "text-font": LLETRA.negreta, "text-transform": "uppercase",
+  "text-size": perZoom([7, 9], [8.75, 11], [10.5, 15]), "text-letter-spacing": 0.15, "text-max-width": 30,
+  "text-padding": 3, "symbol-sort-key": ["-", 0, ["get", "area"]],  // les comarques grans, primer
+};
+
+/* Categories de punts. Cada punt és una icona dibuixada aquí mateix i va a la mateixa capa que el seu nom:
+   si el nom no hi cap (MapLibre evita que les etiquetes se sobreposin), el punt tampoc no surt.
+   `cercles`: [radi, color] del més gran al més petit (el primer fa de vora blanca). */
+const CATEGORIES = [
+  { id: "ciutat",   font: "nuclis", cat: "Ciutat",   zmin: 0,    lletra: "negreta", color: COLOR.text, desplaça: 0.9,
+    text: perZoom([7, 14], [12, 19]),      mida: perZoom([7, 0.8], [12, 1.1]),
+    cercles: [[9, "#fff"], [7.5, COLOR.text], [5.6, "#fff"], [3.8, COLOR.text]] },
+  { id: "vila",     font: "nuclis", cat: "Vila",     zmin: 7,    lletra: "negreta", color: COLOR.text, desplaça: 0.7,
+    text: perZoom([7, 10.5], [12, 15]),    mida: perZoom([7, 0.6], [12, 1]),
+    cercles: [[6.3, "#fff"], [4.8, COLOR.text]] },
+  { id: "poble",    font: "nuclis", cat: "Poble",    zmin: 9.5,  lletra: "normal",  color: COLOR.text, desplaça: 0.65,
+    text: perZoom([9.5, 11], [13, 14]),    mida: perZoom([9.5, 0.75], [13, 1]),
+    cercles: [[5.2, "#fff"], [4.2, COLOR.text], [2.7, "#fff"]] },
+  { id: "llogaret", font: "nuclis", cat: "Llogaret", zmin: 11.5, lletra: "normal",  color: COLOR.suau, desplaça: 0.6,
+    text: perZoom([11.5, 10.5], [15, 13]), mida: perZoom([11.5, 0.8], [15, 1.05]),
+    cercles: [[4, "#fff"], [2.9, COLOR.suau]] },
+  { id: "barri",    font: "barris", cat: "Barri",    zmin: 11.5, lletra: "cursiva", color: COLOR.barri, desplaça: 0.6,
+    text: perZoom([11.5, 10.5], [15, 13]), mida: perZoom([11.5, 0.8], [15, 1.05]),
+    quadrat: [[4.2, "#fff"], [3, COLOR.barri]] },
+  /* Cims: el nom va amb l'altitud a sota; els més alts es col·loquen primer (symbol-sort-key). */
+  { id: "muntanya", font: "cims", cat: "Muntanya", zmin: 8.5, lletra: "normal", color: COLOR.muntanya, desplaça: 0.6,
+    text: perZoom([8.5, 10], [13, 13]),     mida: perZoom([8.5, 0.7], [13, 1]),
+    triangle: [[6.6, "#fff"], [5, COLOR.muntanya]] },
+  { id: "turo",     font: "cims", cat: "Turó",     zmin: 11.5, lletra: "normal", color: COLOR.turo, desplaça: 0.55,
+    text: perZoom([11.5, 10], [15, 12.5]),  mida: perZoom([11.5, 0.75], [15, 1]),
+    triangle: [[5.2, "#fff"], [3.7, COLOR.turo]] },
+  /* Fars: icona de torre vermella amb la llum groga (dibuixada a dibuixaFar). */
+  { id: "far",      font: "fars", cat: "Far",      zmin: 9,    lletra: "normal", color: COLOR.far, desplaça: 0.8,
+    text: perZoom([9, 10], [13, 12.5]),     mida: perZoom([9, 0.75], [13, 1.05]), far: [[8.5, "#fff"]] },
+  /* Platges i cales (una sola capa): punt de sorra si té platja, blau si és una cala sense platja (icona-cala).
+     El color del nom també canvia: marró per a les platges, blau per a les cales. Sense filtre de categoria. */
+  { id: "platja",   font: "platges_et", cat: null, zmin: 11.5, lletra: "cursiva", color: COLOR.platja, desplaça: 0.6,
+    text: perZoom([11.5, 10.5], [15, 13]),  mida: perZoom([11.5, 0.8], [15, 1.05]),
+    cercles: [[4.4, "#fff"], [3.3, "#e3b448"]] },
+  { id: "cap",      font: "caps", cat: null, zmin: 12.5, lletra: "cursiva", color: COLOR.cap, desplaça: 0.5,
+    text: perZoom([12.5, 10], [16, 12]),    mida: perZoom([12.5, 0.7], [16, 0.95]),
+    cercles: [[3.4, "#fff"], [2.3, COLOR.cap]] },
+  /* Patrimoni (etapa 17): icones dibuixades (talaiot, castell, torre). Els jaciments amb article es col·loquen primer. */
+  { id: "jaciment", font: "patrimoni", cat: "Jaciment", zmin: 11.5, lletra: "normal", color: COLOR.jaciment, desplaça: 0.75,
+    text: perZoom([11.5, 10.5], [15, 12.5]), mida: perZoom([11.5, 0.75], [15, 1]), dibuix: dibuixaTalaiot, radi: 7 },
+  { id: "castell",  font: "patrimoni", cat: "Castell",  zmin: 9.5,  lletra: "normal", color: COLOR.castell, desplaça: 0.8,
+    text: perZoom([9.5, 10.5], [13, 13]),  mida: perZoom([9.5, 0.8], [13, 1.05]), dibuix: dibuixaCastell, radi: 7 },
+  { id: "torre",    font: "patrimoni", cat: "Torre",    zmin: 10.5, lletra: "normal", color: COLOR.torre, desplaça: 0.75,
+    text: perZoom([10.5, 10], [14, 12.5]), mida: perZoom([10.5, 0.75], [14, 1]), dibuix: dibuixaTorre, radi: 7 },
+  /* Santuaris, monestirs i ermites (etapa 18) */
+  { id: "santuari", font: "patrimoni", cat: "Santuari", zmin: 10.5, lletra: "normal", color: COLOR.santuari, desplaça: 0.8,
+    text: perZoom([10.5, 10.5], [14, 12.5]), mida: perZoom([10.5, 0.8], [14, 1.05]), dibuix: dibuixaSantuari, radi: 7 },
+  /* Coves (etapa 18): una sola icona per a les dues capes (notables i la resta) */
+  { id: "cova", font: "coves", cat: "Cova", zmin: 10.5, lletra: "cursiva", color: COLOR.cova, desplaça: 0.7,
+    text: perZoom([10.5, 10], [15, 12.5]), mida: perZoom([10.5, 0.75], [15, 1]), dibuix: dibuixaCova, radi: 7 },
+  /* Possessions (etapa 19): n'hi ha moltes a Mallorca; només de prop */
+  { id: "possessio", font: "patrimoni", cat: "Possessió", zmin: 12, lletra: "normal", color: COLOR.possessio, desplaça: 0.7,
+    text: perZoom([12, 10], [15, 12.5]), mida: perZoom([12, 0.75], [15, 1]), dibuix: dibuixaPossessio, radi: 7 },
+  /* Miradors i colls (etapa 20). Els colls, amb l'altitud a sota com els cims */
+  { id: "mirador", font: "miradors", cat: "Mirador", zmin: 11.5, lletra: "normal", color: COLOR.mirador, desplaça: 0.7,
+    text: perZoom([11.5, 10], [15, 12.5]), mida: perZoom([11.5, 0.75], [15, 1]), dibuix: dibuixaMirador, radi: 7 },
+  { id: "coll", font: "colls", cat: "Coll", zmin: 12.5, lletra: "normal", color: COLOR.coll, desplaça: 0.6,
+    text: perZoom([12.5, 10], [15, 12]), mida: perZoom([12.5, 0.7], [15, 0.95]), dibuix: dibuixaColl, radi: 7 },
+  /* Transport (etapa 20) */
+  { id: "estacio", font: "transport", cat: "Estació", zmin: 11, lletra: "normal", color: COLOR.tren, desplaça: 0.7,
+    text: perZoom([11, 10], [15, 12.5]), mida: perZoom([11, 0.75], [15, 1]), dibuix: dibuixaEstacio, radi: 7 },
+  { id: "port", font: "transport", cat: "Port", zmin: 9.5, lletra: "negreta", color: COLOR.vaixell, desplaça: 0.8,
+    text: perZoom([9.5, 10], [14, 12.5]), mida: perZoom([9.5, 0.8], [14, 1.05]), dibuix: dibuixaPort, radi: 7 },
+  { id: "esportiu", font: "transport", cat: "Port", zmin: 12, lletra: "cursiva", color: COLOR.vaixell, desplaça: 0.7,
+    text: perZoom([12, 10], [15, 12]), mida: perZoom([12, 0.7], [15, 0.95]), dibuix: dibuixaEsportiu, radi: 7 },
+  { id: "aeroport", font: "transport", cat: "Aeroport", zmin: 8.5, lletra: "negreta", color: COLOR.aeroport, desplaça: 0.9,
+    text: perZoom([8.5, 10.5], [13, 13]), mida: perZoom([8.5, 0.85], [13, 1.1]), dibuix: dibuixaAeroport, radi: 7 },
+];
+
+/* Icones de patrimoni (u = unitat, en píxels × resolució; m = centre). Vora blanca i farciment del color. */
+function silueta(ctx, punts, m, u, color) {
+  ctx.lineJoin = "round";
+  ctx.beginPath();
+  punts.forEach(([x, y], i) => (i ? ctx.lineTo : ctx.moveTo).call(ctx, m + x * u, m + y * u));
+  ctx.closePath();
+  ctx.strokeStyle = "#fff";
+  ctx.lineWidth = 2.2 * u;
+  ctx.stroke();
+  ctx.fillStyle = color;
+  ctx.fill();
+}
+/* Talaiot: con truncat de pedra amb una filada */
+function dibuixaTalaiot(ctx, m, u, color) {
+  silueta(ctx, [[-2.8, -3.8], [2.8, -3.8], [5.2, 4.2], [-5.2, 4.2]], m, u, color);
+  ctx.strokeStyle = "rgba(255,255,255,.65)";
+  ctx.lineWidth = 0.9 * u;
+  ctx.beginPath();
+  ctx.moveTo(m - 3.9 * u, m + 0.3 * u);
+  ctx.lineTo(m + 3.9 * u, m + 0.3 * u);
+  ctx.stroke();
+}
+/* Castell: mur amb tres merlets i una porta */
+function dibuixaCastell(ctx, m, u, color) {
+  silueta(ctx, [[-5, 4.5], [-5, -4.5], [-3, -4.5], [-3, -2.6], [-1, -2.6], [-1, -4.5], [1, -4.5], [1, -2.6],
+                [3, -2.6], [3, -4.5], [5, -4.5], [5, 4.5]], m, u, color);
+  ctx.fillStyle = "#fff";
+  ctx.beginPath();
+  ctx.moveTo(m - 1.3 * u, m + 4.5 * u);
+  ctx.lineTo(m - 1.3 * u, m + 1.9 * u);
+  ctx.arc(m, m + 1.9 * u, 1.3 * u, Math.PI, 0);
+  ctx.lineTo(m + 1.3 * u, m + 4.5 * u);
+  ctx.closePath();
+  ctx.fill();
+}
+/* Torre de defensa: torre alta i estreta amb merlets i una espitllera */
+function dibuixaTorre(ctx, m, u, color) {
+  silueta(ctx, [[-2.8, 5.6], [-2.8, -3], [-3.6, -3], [-3.6, -5.6], [-2, -5.6], [-2, -4.4], [-0.6, -4.4], [-0.6, -5.6],
+                [0.6, -5.6], [0.6, -4.4], [2, -4.4], [2, -5.6], [3.6, -5.6], [3.6, -3], [2.8, -3], [2.8, 5.6]], m, u, color);
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(m - 0.7 * u, m - 1.2 * u, 1.4 * u, 2.4 * u);
+}
+/* Santuari o ermita: capella amb una creu i la porta */
+function dibuixaSantuari(ctx, m, u, color) {
+  ctx.lineCap = "round";
+  for (const [gruix, c] of [[2.8, "#fff"], [1.2, color]]) {
+    ctx.strokeStyle = c;
+    ctx.lineWidth = gruix * u;
+    ctx.beginPath();
+    ctx.moveTo(m, m - 6.2 * u);
+    ctx.lineTo(m, m - 3.4 * u);
+    ctx.moveTo(m - 1.3 * u, m - 5.1 * u);
+    ctx.lineTo(m + 1.3 * u, m - 5.1 * u);
+    ctx.stroke();
+  }
+  silueta(ctx, [[-4, 5.4], [-4, 0], [0, -3.2], [4, 0], [4, 5.4]], m, u, color);
+  ctx.fillStyle = "#fff";
+  ctx.beginPath();
+  ctx.moveTo(m - 1.2 * u, m + 5.4 * u);
+  ctx.lineTo(m - 1.2 * u, m + 2.9 * u);
+  ctx.arc(m, m + 2.9 * u, 1.2 * u, Math.PI, 0);
+  ctx.lineTo(m + 1.2 * u, m + 5.4 * u);
+  ctx.closePath();
+  ctx.fill();
+}
+/* Coll: dues muntanyes i el pas enmig */
+function dibuixaColl(ctx, m, u, color) {
+  silueta(ctx, [[-5.8, 4], [-3, -3.4], [0, 0.8], [3, -3.4], [5.8, 4]], m, u, color);
+}
+/* Mirador: uns prismàtics */
+function dibuixaMirador(ctx, m, u, color) {
+  const cercle = (x, y, r) => { ctx.beginPath(); ctx.arc(m + x * u, m + y * u, r * u, 0, Math.PI * 2); ctx.fill(); };
+  ctx.fillStyle = "#fff";
+  cercle(-2.7, 1.2, 3.7); cercle(2.7, 1.2, 3.7);
+  ctx.fillRect(m - 3 * u, m - 3.4 * u, 6 * u, 4.4 * u);
+  ctx.fillStyle = color;
+  cercle(-2.7, 1.2, 2.6); cercle(2.7, 1.2, 2.6);
+  ctx.fillRect(m - 2 * u, m - 2.4 * u, 4 * u, 2.6 * u);
+}
+/* Estació: un tren de cara (la caixa, la finestra i els fars) */
+function dibuixaEstacio(ctx, m, u, color) {
+  ctx.fillStyle = "#fff";
+  ctx.beginPath(); ctx.roundRect(m - 4.6 * u, m - 5.2 * u, 9.2 * u, 10.4 * u, 2.2 * u); ctx.fill();
+  ctx.fillStyle = color;
+  ctx.beginPath(); ctx.roundRect(m - 3.6 * u, m - 4.2 * u, 7.2 * u, 8.4 * u, 1.6 * u); ctx.fill();
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(m - 2.4 * u, m - 3 * u, 4.8 * u, 2.8 * u);
+  for (const x of [-1.7, 1.7]) { ctx.beginPath(); ctx.arc(m + x * u, m + 2 * u, 0.8 * u, 0, Math.PI * 2); ctx.fill(); }
+}
+/* Port amb línies de vaixell: una àncora dins un cercle */
+function dibuixaPort(ctx, m, u, color) {
+  ctx.fillStyle = "#fff";
+  ctx.beginPath(); ctx.arc(m, m, 6.4 * u, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = color;
+  ctx.beginPath(); ctx.arc(m, m, 5.4 * u, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = "#fff";
+  ctx.lineWidth = 1.1 * u;
+  ctx.lineCap = "round";
+  ctx.beginPath(); ctx.arc(m, m - 3 * u, 1 * u, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(m, m - 2 * u); ctx.lineTo(m, m + 3.4 * u);
+  ctx.moveTo(m - 2 * u, m - 0.8 * u); ctx.lineTo(m + 2 * u, m - 0.8 * u);
+  ctx.stroke();
+  ctx.beginPath(); ctx.arc(m, m + 0.6 * u, 2.8 * u, 0.15 * Math.PI, 0.85 * Math.PI); ctx.stroke();
+}
+/* Port esportiu: un veler */
+function dibuixaEsportiu(ctx, m, u, color) {
+  silueta(ctx, [[0.5, -5.8], [0.5, 2], [4.8, 2]], m, u, color);
+  silueta(ctx, [[-0.6, -4.2], [-0.6, 2], [-4.2, 2]], m, u, color);
+  silueta(ctx, [[-5.2, 3.2], [5.2, 3.2], [3.4, 5.6], [-3.4, 5.6]], m, u, color);
+}
+/* Aeroport: un avió vist des de dalt */
+function dibuixaAeroport(ctx, m, u, color) {
+  silueta(ctx, [[0, -6.2], [1, -4.6], [1, -1.2], [6, 1.4], [6, 2.6], [1, 1.2], [1, 4], [2.6, 5.2], [2.6, 6.2], [0, 5.4],
+                [-2.6, 6.2], [-2.6, 5.2], [-1, 4], [-1, 1.2], [-6, 2.6], [-6, 1.4], [-1, -1.2], [-1, -4.6]], m, u, color);
+}
+/* Possessió: casa de pagès amb la porta */
+function dibuixaPossessio(ctx, m, u, color) {
+  silueta(ctx, [[-5, 4.6], [-5, -0.4], [0, -4.4], [5, -0.4], [5, 4.6]], m, u, color);
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(m - 1.1 * u, m + 1 * u, 2.2 * u, 3.6 * u);
+}
+/* Cova: un turó amb la boca fosca */
+function dibuixaCova(ctx, m, u, color) {
+  ctx.beginPath();
+  ctx.arc(m, m + 3.6 * u, 5.6 * u, Math.PI, 0);
+  ctx.closePath();
+  ctx.strokeStyle = "#fff";
+  ctx.lineWidth = 2.2 * u;
+  ctx.stroke();
+  ctx.fillStyle = color;
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(m, m + 3.6 * u, 2.5 * u, Math.PI, 0);
+  ctx.closePath();
+  ctx.fillStyle = "#1c1612";
+  ctx.fill();
+}
+
+/* Icona de far: torre amb una franja blanca i la llum a dalt. `u` = unitat (píxels × resolució). */
+function dibuixaFar(ctx, m, u) {
+  ctx.lineJoin = "round";
+  ctx.beginPath();
+  ctx.moveTo(m - 1.7 * u, m - 3.4 * u);
+  ctx.lineTo(m + 1.7 * u, m - 3.4 * u);
+  ctx.lineTo(m + 3.2 * u, m + 6.6 * u);
+  ctx.lineTo(m - 3.2 * u, m + 6.6 * u);
+  ctx.closePath();
+  ctx.strokeStyle = "#fff";
+  ctx.lineWidth = 2.2 * u;
+  ctx.stroke();
+  ctx.fillStyle = COLOR.far;
+  ctx.fill();
+  ctx.fillStyle = "#fff";
+  ctx.fillRect(m - 2.6 * u, m + 1 * u, 5.2 * u, 1.6 * u);
+  ctx.beginPath();
+  ctx.arc(m, m - 5.6 * u, 2.4 * u, 0, Math.PI * 2);
+  ctx.fillStyle = "#fff";
+  ctx.fill();
+  ctx.beginPath();
+  ctx.arc(m, m - 5.6 * u, 1.6 * u, 0, Math.PI * 2);
+  ctx.fillStyle = "#f2b705";
+  ctx.fill();
+}
+
+/* Patró de ratlles diagonals (per als espais marins), a doble resolució. Es repeteix sense costures. */
+function ratllat(color) {
+  const N = 16;
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = N;
+  const ctx = canvas.getContext("2d");
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2.2;
+  ctx.beginPath();
+  for (const d of [-N, 0, N]) { ctx.moveTo(d, N); ctx.lineTo(d + N, 0); }
+  ctx.stroke();
+  return ctx.getImageData(0, 0, N, N);
+}
+
+/* Dibuixa la icona d'una categoria en un canvas (a doble resolució perquè es vegi nítida). */
+function iconaCategoria(c) {
+  const RES = 2;
+  const formes = c.cercles || c.quadrat || c.triangle || c.far || [[c.radi]];
+  const mida = Math.ceil(formes[0][0] * 2 * RES) + 2;
+  const canvas = document.createElement("canvas");
+  canvas.width = canvas.height = mida;
+  const ctx = canvas.getContext("2d");
+  const m = mida / 2;
+  if (c.dibuix) {
+    c.dibuix(ctx, m, RES, c.color);
+    return { imatge: ctx.getImageData(0, 0, mida, mida), RES };
+  }
+  if (c.far) {
+    dibuixaFar(ctx, m, RES);
+    return { imatge: ctx.getImageData(0, 0, mida, mida), RES };
+  }
+  for (const [r, color] of formes) {
+    ctx.fillStyle = color;
+    ctx.beginPath();
+    if (c.cercles) ctx.arc(m, m, r * RES, 0, Math.PI * 2);
+    else if (c.triangle) {
+      const R = r * RES;
+      ctx.moveTo(m, m - R);
+      ctx.lineTo(m + R * 1.05, m + R * 0.8);
+      ctx.lineTo(m - R * 1.05, m + R * 0.8);
+      ctx.closePath();
+    }
+    else ctx.roundRect(m - r * RES, m - r * RES, r * 2 * RES, r * 2 * RES, 1.5 * RES);
+    ctx.fill();
+  }
+  return { imatge: ctx.getImageData(0, 0, mida, mida), RES };
+}
+
+/* Capes on es pot clicar, de més a menys prioritat (un punt guanya a un terme municipal, etc.). */
+const INTERACTIUS = [
+  "nucli-ciutat", "nucli-vila", "text-illa-gran", "text-badia", "nucli-poble", "nucli-aeroport", "nucli-port", "nucli-muntanya", "nucli-far", "nucli-castell", "nucli-estacio", "nucli-mirador", "nucli-torre", "nucli-santuari", "nucli-cova", "nucli-platja", "text-illa", "text-embassament",
+  "text-embassament-petit", "nucli-llogaret",
+  "nucli-turo", "nucli-jaciment", "nucli-cova-petita", "nucli-possessio", "nucli-esportiu", "nucli-coll", "nucli-barri", "nucli-cap", "text-illot", "platges-fons", "embassaments-fons", "illes-fons", "torrents-text", "torrents-linia", "rutes-text", "rutes-linia", "rutes-vora", "tren-linia", "tren-vora", "ferris-text", "ferris-linia", "text-espai-terra", "text-espai-terra-petit", "text-espai-mar",
+  "text-espai-mar-petit", "termes-text", "espais-terra-fons", "espais-mar-fons", "termes-fons", "comarques-text", "comarques-text-linia", "comarques-fons",
+];
+
+/* Estat de cada casella de la llegenda (per defecte el de GRUPS_CAPES, o el que el visitant va deixar). */
+const estatCapes = {};
+for (const g of GRUPS_CAPES) for (const c of g.capes) {
+  estatCapes[c.id] = prefs.capes && c.id in prefs.capes ? !!prefs.capes[c.id] : c.actiu;
+}
+
+let glDades = null;  // el mapa MapLibre, quan ja té les nostres capes
+const filtresOriginals = {};  // filtre de cada capa de MapLibre abans del de l'illa
+
+function afegeixCapes(gl, { ambTerra = false } = {}) {
+  if (!DADES || glDades) return;
+  const fonts = ["nuclis", "barris", "municipis", "municipis_et", "comarques", "comarques_et", "illes", "illes_et",
+                 "cims", "torrents", "embassaments", "embassaments_et", "fars",
+                 "platges", "platges_et", "badies", "caps", "espais", "espais_et", "patrimoni", "coves", "rutes", "miradors", "colls", "transport", "linies"];
+  for (const f of fonts) gl.addSource(f, { type: "geojson", data: DADES[f], promoteId: "id" });
+  /* Mapa base de reserva: la terra es dibuixa amb els polígons dels municipis i dels illots. */
+  if (ambTerra) {
+    gl.addLayer({ id: "terra", type: "fill", source: "municipis", paint: { "fill-color": "#f2efe6" } });
+    gl.addLayer({ id: "terra-illots", type: "fill", source: "illes", paint: { "fill-color": "#f2efe6" } });
+  }
+  afegeixOrtos(gl);
+
+  const capes = [];  // totes s'afegeixen ocultes; la visibilitat real l'aplica aplicaCapes()
+
+  /* ---- Comarques (a sota de tot) */
+  const colorComarca = ["match", ["get", "color"], ...COLORS_COMARQUES.flatMap((c, i) => [i, c]), "#cccccc"];
+  capes.push(
+    { id: "comarques-fons", type: "fill", source: "comarques",
+      paint: { "fill-color": colorComarca, "fill-opacity": [...SURT, 0.42, 0.26] } },
+    { id: "comarques-linia", type: "line", source: "comarques",
+      paint: { "line-color": colorComarca, "line-width": perZoom([7, 1], [11, 2.5]), "line-opacity": 0.9 } },
+  );
+  /* ---- Espais protegits (a sota de l'aigua i de les platges): verd a terra; ratllat blau verdós a la mar */
+  gl.addImage("ratlles-mar", ratllat(COLOR.espaiMar), { pixelRatio: 2 });
+  capes.push(
+    { id: "espais-mar-fons", type: "fill", source: "espais", filter: ["==", ["get", "part"], "m"],
+      paint: { "fill-color": COLOR.espaiMar, "fill-opacity": [...SURT, 0.2, 0.05] } },
+    { id: "espais-mar-ratlles", type: "fill", source: "espais", filter: ["==", ["get", "part"], "m"],
+      paint: { "fill-pattern": "ratlles-mar", "fill-opacity": perZoom([7, 0.45], [11, 0.8]) } },
+    { id: "espais-mar-linia", type: "line", source: "espais", filter: ["==", ["get", "part"], "m"],
+      layout: { "line-join": "round" },
+      paint: { "line-color": COLOR.espaiMar, "line-width": vora(2.4, [7, 0.6], [12, 1.3]), "line-opacity": 0.75 } },
+    { id: "espais-terra-fons", type: "fill", source: "espais", filter: ["==", ["get", "part"], "t"],
+      paint: { "fill-color": COLOR.espaiFons, "fill-opacity": [...SURT, 0.45, 0.26] } },
+    { id: "espais-terra-linia", type: "line", source: "espais", filter: ["==", ["get", "part"], "t"],
+      layout: { "line-join": "round" },
+      paint: { "line-color": COLOR.espaiVora, "line-width": vora(2.6, [7, 0.7], [12, 1.6]), "line-opacity": 0.85 } },
+  );
+  /* ---- Torrents: línia blava; una línia ampla i invisible fa de ressaltat en passar-hi el ratolí */
+  capes.push(
+    { id: "torrents-ressalt", type: "line", source: "torrents", minzoom: Zmin(9),
+      layout: { "line-join": "round", "line-cap": "round" },
+      paint: { "line-color": COLOR.aigua, "line-width": perZoom([9, 5], [15, 9]), "line-opacity": [...SURT, 0.3, 0] } },
+    { id: "torrents-linia", type: "line", source: "torrents", minzoom: Zmin(9),
+      layout: { "line-join": "round", "line-cap": "round" },
+      paint: { "line-color": COLOR.aigua, "line-width": perZoom([9, 0.9], [12, 1.8], [15, 3]), "line-opacity": 0.9 } },
+  );
+  /* ---- Embassaments: aigua una mica més intensa que el mar, perquè es distingeixin */
+  capes.push(
+    { id: "embassaments-fons", type: "fill", source: "embassaments",
+      paint: { "fill-color": COLOR.embassament, "fill-opacity": [...SURT, 1, 0.85] } },
+    { id: "embassaments-linia", type: "line", source: "embassaments",
+      paint: { "line-color": COLOR.aigua, "line-width": [...SURT, 2.2, 1], "line-opacity": 0.9 } },
+  );
+  /* ---- Platges: sorra (només quan ja es veuen prou grans) */
+  capes.push(
+    { id: "platges-fons", type: "fill", source: "platges", minzoom: Zmin(11),
+      paint: { "fill-color": COLOR.platjaFons, "fill-opacity": [...SURT, 1, 0.9] } },
+    { id: "platges-linia", type: "line", source: "platges", minzoom: Zmin(12),
+      paint: { "line-color": COLOR.platjaVora, "line-width": [...SURT, 2, 0.8] } },
+  );
+  /* ---- Termes municipals */
+  capes.push(
+    { id: "termes-fons", type: "fill", source: "municipis",
+      paint: { "fill-color": COLOR.termes, "fill-opacity": [...SURT, 0.10, 0] } },
+    { id: "termes-linia", type: "line", source: "municipis",
+      layout: { "line-join": "round" },
+      paint: { "line-color": COLOR.termes, "line-opacity": 0.6, "line-width": perZoom([7, 0.5], [10, 1], [14, 2]),
+               "line-dasharray": [3, 2] } },
+  );
+  /* ---- Illes i illots (el polígon serveix per clicar i per ressaltar-lo) */
+  capes.push(
+    { id: "illes-fons", type: "fill", source: "illes",
+      paint: { "fill-color": COLOR.mar, "fill-opacity": [...SURT, 0.18, 0] } },
+    { id: "illes-linia", type: "line", source: "illes",
+      paint: { "line-color": COLOR.mar, "line-width": 1.4, "line-opacity": [...SURT, 0.9, 0] } },
+  );
+  /* ---- Rutes de senderisme: línia vermella amb vora blanca (com les marques dels GR); ref al llarg de la línia */
+  capes.push(
+    { id: "rutes-vora", type: "line", source: "rutes", minzoom: Zmin(8),
+      layout: { "line-join": "round", "line-cap": "round" },
+      paint: { "line-color": "#fff", "line-width": perZoom([8, 3.2], [14, 7]), "line-opacity": 0.9 } },
+    { id: "rutes-linia", type: "line", source: "rutes", minzoom: Zmin(8),
+      layout: { "line-join": "round" },
+      paint: { "line-color": COLOR.ruta, "line-width": vora(5, [8, 1.6], [14, 3.6]), "line-dasharray": [3, 1.5] } },
+  );
+/* ---- Transport: tren (línia fosca amb traços blancs, com als mapes) i vaixells (discontínua blava) */
+  capes.push(
+    { id: "ferris-linia", type: "line", source: "linies", filter: ["==", ["get", "grup"], "vaixell"],
+      layout: { "line-join": "round" },
+      paint: { "line-color": COLOR.vaixell, "line-width": vora(3, [7, 1], [12, 1.8]), "line-dasharray": [3, 2],
+               "line-opacity": 0.7 } },
+    { id: "tren-vora", type: "line", source: "linies", minzoom: Zmin(8), filter: ["==", ["get", "grup"], "tren"],
+      layout: { "line-join": "round" },
+      paint: { "line-color": COLOR.tren, "line-width": vora(6, [8, 2.6], [14, 5]) } },
+    { id: "tren-linia", type: "line", source: "linies", minzoom: Zmin(8), filter: ["==", ["get", "grup"], "tren"],
+      paint: { "line-color": "#fff", "line-width": perZoom([8, 1], [14, 2.2]), "line-dasharray": [2, 2] } },
+  );
+  /* ---- Icones dels punts */
+  for (const c of CATEGORIES) {
+    const { imatge, RES } = iconaCategoria(c);
+    gl.addImage(`icona-${c.id}`, imatge, { pixelRatio: RES });
+  }
+  { const { imatge, RES } = iconaCategoria({ cercles: [[4.4, "#fff"], [3.3, COLOR.aigua]] });
+    gl.addImage("icona-cala", imatge, { pixelRatio: RES }); }
+  /* ---- Etiquetes. MapLibre col·loca primer les capes de més amunt: l'ordre fixa la prioritat. */
+  capes.push(
+    { id: "termes-text", type: "symbol", source: "municipis_et", minzoom: Zmin(10),
+      layout: { "text-field": ["get", "nom"], "text-font": LLETRA.negreta, "text-transform": "uppercase",
+                "text-size": perZoom([10, 9.5], [14, 12.5]), "text-letter-spacing": 0.14, "text-max-width": 8,
+                "text-padding": 4 },
+      paint: { "text-color": COLOR.termes, "text-opacity": 0.85, ...HALO } },
+    { id: "text-illot", type: "symbol", source: "illes_et", minzoom: Zmin(11), filter: ["==", ["get", "tipus"], "illot"],
+      layout: { "text-field": ["get", "nom"], "text-font": LLETRA.cursiva, "text-size": perZoom([11, 10], [15, 12.5]),
+                "text-variable-anchor": ["left", "right", "top", "bottom"], "text-radial-offset": 0.5,
+                "text-max-width": 8, "text-padding": 2 },
+      paint: { "text-color": COLOR.mar, ...HALO } },
+  );
+  capes.push(
+    { id: "torrents-text", type: "symbol", source: "torrents", minzoom: Zmin(11.5),
+      layout: { "symbol-placement": "line", "text-field": ["get", "nom"], "text-font": LLETRA.cursiva,
+                "text-size": perZoom([11.5, 10], [15, 12.5]), "symbol-spacing": 350, "text-max-angle": 35,
+                "text-padding": 2, "symbol-sort-key": ["-", 0, ["get", "long"]] },
+      paint: { "text-color": COLOR.aigua, ...HALO } },
+  );
+  capes.push(
+    { id: "rutes-text", type: "symbol", source: "rutes", minzoom: Zmin(10),
+      layout: { "symbol-placement": "line", "text-field": ["get", "ref"], "text-font": LLETRA.negreta,
+                "text-size": perZoom([10, 10], [14, 12]), "symbol-spacing": 500, "text-padding": 2,
+                "text-keep-upright": true },
+      paint: { "text-color": COLOR.ruta, ...HALO } },
+  );
+  capes.push(
+    { id: "ferris-text", type: "symbol", source: "linies", minzoom: Zmin(8.5), filter: ["==", ["get", "grup"], "vaixell"],
+      layout: { "symbol-placement": "line", "text-field": ["get", "nom"], "text-font": LLETRA.cursiva,
+                "text-size": perZoom([8.5, 10], [13, 12]), "symbol-spacing": 600, "text-padding": 2,
+                "text-keep-upright": true },
+      paint: { "text-color": COLOR.vaixell, ...HALO } },
+  );
+  const textEspai = (id, cat, gran, color) => ({
+    id, type: "symbol", source: "espais_et", minzoom: Zmin(gran ? 9.5 : 11.5),
+    filter: ["all", ["==", ["get", "cat"], cat], ["==", ["get", "gran"], gran]],
+    layout: { "text-field": ["get", "nom"], "text-font": LLETRA.cursiva, "text-size": perZoom([9.5, 10], [13, 12.5]),
+              "text-max-width": 10, "text-padding": 4, "text-letter-spacing": 0.03,
+              /* Si al centre hi ha un cim o un poble, el nom pot anar just a sobre o a sota */
+              "text-variable-anchor": ["center", "top", "bottom"], "text-radial-offset": 1.2,
+              "symbol-sort-key": ["-", 0, ["get", "ha"]] },
+    paint: { "text-color": color, ...HALO },
+  });
+  capes.push(
+    textEspai("text-espai-mar-petit", "EspaiM", false, COLOR.espaiMar),
+    textEspai("text-espai-terra-petit", "EspaiT", false, COLOR.espai),
+  );
+  const capaNucli = c => ({
+    id: `nucli-${c.id}`, type: "symbol", source: c.font, minzoom: Zmin(c.zmin), filter: ["==", ["get", "cat"], c.cat],
+    layout: { "icon-image": `icona-${c.id}`, "icon-size": c.mida,
+              "text-field": ["get", "nom"], "text-font": LLETRA[c.lletra], "text-size": c.text,
+              "text-variable-anchor": ["left", "right", "top", "bottom"], "text-radial-offset": c.desplaça,
+              "text-justify": "auto", "text-max-width": 9, "text-padding": 2, "icon-padding": 1 },
+    paint: { "text-color": c.color, ...HALO },
+  });
+  /* Platges i cales: una sola capa; icona i color segons si té platja i si és una cala. */
+  const capaPlatja = c => {
+    const capa = capaNucli(c);
+    delete capa.filter;
+    capa.layout["icon-image"] = ["case", ["boolean", ["get", "platja"], false], "icona-platja", "icona-cala"];
+    capa.paint["text-color"] = ["case", ["==", ["get", "cat"], "Cala"], COLOR.aigua, COLOR.platja];
+    capa.layout["symbol-sort-key"] = ["-", 0, ["coalesce", ["get", "area"], 0]];  // les platges grans, primer
+    return capa;
+  };
+  const capaCap = c => { const capa = capaNucli(c); delete capa.filter; return capa; };
+  /* Patrimoni: els que tenen article a la Viquipèdia (els coneguts) es col·loquen primer. */
+  const capaPatrimoni = c => {
+    const capa = capaNucli(c);
+    capa.layout["symbol-sort-key"] = ["case", ["has", "w"], 0, 1];
+    return capa;
+  };
+  /* Coves: les notables («gran») des del zoom 10,5; la resta (avencs, balmes…), només des del 13,5. */
+  /* Ports: els que tenen línies de vaixell des del zoom 9,5; els esportius, de prop */
+  const capaPort = esportiu => {
+    const capa = capaNucli(esportiu ? cat.esportiu : cat.port);
+    capa.filter = esportiu ? ["==", ["get", "fig"], "Port esportiu"]
+                           : ["all", ["==", ["get", "cat"], "Port"], ["!=", ["get", "fig"], "Port esportiu"]];
+    return capa;
+  };
+  const capaCova = gran => {
+    const capa = capaPatrimoni(cat.cova);
+    capa.id = gran ? "nucli-cova" : "nucli-cova-petita";
+    capa.minzoom = Zmin(gran ? 10.5 : 13.5);
+    capa.filter = ["==", ["get", "gran"], gran];
+    return capa;
+  };
+  /* Cims: nom + altitud a sota, i els més alts tenen preferència. */
+  const capaCim = c => {
+    const capa = capaNucli(c);
+    capa.layout["text-field"] = ["case", ["==", ["coalesce", ["get", "ele_txt"], ""], ""], ["get", "nom"],
+      ["format", ["get", "nom"], {}, "\n", {}, ["get", "ele_txt"], { "font-scale": 0.8 }]];
+    capa.layout["symbol-sort-key"] = ["-", 0, ["coalesce", ["get", "ele"], 0]];
+    return capa;
+  };
+  const cat = Object.fromEntries(CATEGORIES.map(c => [c.id, c]));
+  capes.push(
+    capaCap(cat.cap),
+    capaNucli(cat.barri),
+    capaNucli(cat.llogaret),
+    capaCim(cat.turo),
+    capaPatrimoni(cat.jaciment),
+    capaCova(false),
+    capaPatrimoni(cat.possessio),
+    capaCim(cat.coll),
+    capaPort(true),
+    capaPlatja(cat.platja),
+    /* Embassaments: els grans (Cúber, Gorg Blau) des del zoom 10; els petits, quan ja es veu el polígon. */
+    { id: "text-embassament-petit", type: "symbol", source: "embassaments_et", minzoom: Zmin(13),
+      filter: ["<", ["get", "area"], 0.1],
+      layout: { "text-field": ["get", "nom"], "text-font": LLETRA.cursiva, "text-size": perZoom([10, 10.5], [14, 13]),
+                "text-max-width": 7, "text-padding": 2, "symbol-sort-key": ["-", 0, ["get", "area"]] },
+      paint: { "text-color": COLOR.aigua, ...HALO } },
+    { id: "text-illa", type: "symbol", source: "illes_et", minzoom: Zmin(8.5), filter: ["==", ["get", "tipus"], "illa"],
+      layout: { "text-field": ["get", "nom"], "text-font": LLETRA.cursiva, "text-size": perZoom([8.5, 11], [13, 14.5]),
+                "text-max-width": 8, "text-padding": 2 },
+      paint: { "text-color": COLOR.mar, ...HALO } },
+    capaPatrimoni(cat.torre),
+    capaCova(true),
+    capaPatrimoni(cat.mirador),
+    capaNucli(cat.estacio),
+    capaCim(cat.muntanya),
+    capaNucli(cat.far),
+    capaPatrimoni(cat.castell),
+    capaPatrimoni(cat.santuari),
+    /* Noms dels espais protegits grans (n'hi ha pocs): per davant de cims i fars, però darrere pobles i viles. */
+    textEspai("text-espai-mar", "EspaiM", true, COLOR.espaiMar),
+    textEspai("text-espai-terra", "EspaiT", true, COLOR.espai),
+    /* Els embassaments grans tenen prioritat sobre les muntanyes i els fars del voltant. */
+    { id: "text-embassament", type: "symbol", source: "embassaments_et", minzoom: Zmin(10),
+      filter: [">=", ["get", "area"], 0.1],
+      layout: { "text-field": ["get", "nom"], "text-font": LLETRA.cursiva, "text-size": perZoom([10, 10.5], [14, 13]),
+                "text-max-width": 7, "text-padding": 2, "symbol-sort-key": ["-", 0, ["get", "area"]] },
+      paint: { "text-color": COLOR.aigua, ...HALO } },
+    /* Ports amb línies de vaixell i aeroports: per davant de cims, castells i santuaris; darrere pobles i viles */
+    capaPort(false),
+    capaNucli(cat.aeroport),
+    capaNucli(cat.poble),
+    capaNucli(cat.vila),
+    /* Noms de comarca: per davant de les viles (si l'usuari activa les comarques, és el que vol veure).
+       Menorca, Eivissa i Formentera no en duen: ja hi ha el nom de l'illa. */
+    { id: "comarques-text", type: "symbol", source: "comarques_et", maxzoom: Zmin(10.5),
+      filter: ["all", ["!=", ["get", "es_illa"], true], ["==", ["geometry-type"], "Point"]],
+      layout: { ...TEXT_COMARCA },
+      paint: { "text-color": COLOR.comarca, "text-opacity": 0.75, ...HALO } },
+    /* Les comarques amb etiqueta inclinada (Serra de Tramuntana) la duen damunt una línia invisible. */
+    { id: "comarques-text-linia", type: "symbol", source: "comarques_et", maxzoom: Zmin(10.5),
+      filter: ["all", ["!=", ["get", "es_illa"], true], ["==", ["geometry-type"], "LineString"]],
+      layout: { ...TEXT_COMARCA, "symbol-placement": "line-center" },
+      paint: { "text-color": COLOR.comarca, "text-opacity": 0.75, ...HALO } },
+    /* Badies: nom gran en cursiva dins la mar (Badia de Palma, d'Alcúdia…). */
+    { id: "text-badia", type: "symbol", source: "badies", minzoom: Zmin(8.5), maxzoom: Zmin(13),
+      layout: { "text-field": ["get", "nom"], "text-font": LLETRA.cursiva, "text-size": perZoom([8.5, 10.5], [12, 14]),
+                "text-letter-spacing": 0.12, "text-max-width": 9, "text-padding": 4 },
+      paint: { "text-color": COLOR.mar, "text-opacity": 0.85, "text-halo-color": "rgba(255,255,255,.45)", "text-halo-width": 1.2 } },
+    /* Noms de les illes grans: dins la mar, al costat de l'illa (posició a eines/5_construeix.py). */
+    { id: "text-illa-gran", type: "symbol", source: "illes_et", maxzoom: Zmin(10), filter: ["==", ["get", "tipus"], "illa_gran"],
+      layout: { "text-field": ["get", "nom"], "text-font": LLETRA.cursiva, "text-transform": "uppercase",
+                "text-size": perZoom([7, 13], [10, 19]), "text-letter-spacing": 0.35, "text-max-width": 20,
+                "text-anchor": ["coalesce", ["get", "anc"], "center"] },
+      paint: { "text-color": COLOR.mar, "text-opacity": 0.75, "text-halo-color": "rgba(255,255,255,.35)", "text-halo-width": 1 } },
+    capaNucli(cat.ciutat),
+  );
+
+  for (const c of capes) {
+    gl.addLayer({ ...c, layout: { ...(c.layout || {}), visibility: "none" } });
+    filtresOriginals[c.id] = c.filter || null;
+  }
+  glDades = gl;
+  aplicaCapes();
+  aplicaFiltreIlla();
+  aplicaMapaBase();
+}
+
+/* Encén/apaga les capes de MapLibre segons les caselles de la llegenda. */
+function aplicaCapes() {
+  if (!glDades) return;
+  for (const g of GRUPS_CAPES) for (const c of g.capes) {
+    for (const id of c.gl) {
+      if (glDades.getLayer(id)) glDades.setLayoutProperty(id, "visibility", estatCapes[c.id] ? "visible" : "none");
+    }
+  }
+}
+
+function canviaCapa(id, visible) {
+  posaCapes([id], visible);
+}
+
+/* Encén o apaga diverses capes de cop (una casella, un grup o totes) i ho desa. */
+function posaCapes(ids, visible) {
+  for (const id of ids) estatCapes[id] = visible;
+  aplicaCapes();
+  desaPrefs({ capes: { ...estatCapes } });
+  actualitzaCaselles();
+  desaAdreca();
+}
+
+/* Posa totes les caselles d'acord amb l'estat: les de capa, les de grup i la general.
+   Les de grup i la general tenen tres estats: marcada (totes), buida (cap) o «–» (algunes). */
+function actualitzaCaselles() {
+  let totes = 0, actives = 0;
+  GRUPS_CAPES.forEach((g, i) => {
+    const n = g.capes.filter(c => estatCapes[c.id]).length;
+    totes += g.capes.length;
+    actives += n;
+    for (const c of g.capes) {
+      const cb = document.querySelector(`input[data-capa="${c.id}"]`);
+      if (cb) cb.checked = !!estatCapes[c.id];
+    }
+    const cg = document.querySelector(`input[data-grup="${i}"]`);
+    if (cg) { cg.checked = n === g.capes.length; cg.indeterminate = n > 0 && n < g.capes.length; }
+  });
+  const ct = document.getElementById("totes-capes");
+  if (ct) { ct.checked = actives === totes; ct.indeterminate = actives > 0 && actives < totes; }
+  const compte = document.getElementById("compte-actives");
+  if (compte) compte.textContent = `${actives} de ${totes}`;
+}
+
+/* ===================================================================== Clic i ratolí sobre les capes */
+const tactil = window.matchMedia("(pointer: coarse)").matches;
+
+/* Element de les nostres capes que hi ha davall d'un punt del mapa (el de més prioritat), o null. */
+function elementA(latlng) {
+  if (!glDades) return null;
+  const capes = INTERACTIUS.filter(id => glDades.getLayer(id) && glDades.getLayoutProperty(id, "visibility") === "visible");
+  if (!capes.length) return null;
+  const p = glDades.project([latlng.lng, latlng.lat]);
+  const r = tactil ? 10 : 4;
+  const trobats = glDades.queryRenderedFeatures([[p.x - r, p.y - r], [p.x + r, p.y + r]], { layers: capes });
+  if (!trobats.length) return null;
+  /* Dins la mateixa capa, el més petit primer: la Reserva Natural de Cap Farrutx dins el Parc Natural de Llevant. */
+  trobats.sort((a, b) => INTERACTIUS.indexOf(a.layer.id) - INTERACTIUS.indexOf(b.layer.id)
+    || (a.properties.ha || 0) - (b.properties.ha || 0));
+  return trobats[0];
+}
+
+let ressaltat = null;  // {source, id}
+function ressalta(f) {
+  const ressaltable = f && ((["municipis", "illes", "comarques", "embassaments", "platges", "espais"].includes(f.source) && f.layer.type === "fill")
+                             || f.source === "torrents" || f.source === "rutes" || f.source === "linies");
+  const nou = ressaltable ? { source: f.source, id: f.properties.id } : null;
+  if (ressaltat && (!nou || nou.source !== ressaltat.source || nou.id !== ressaltat.id)) {
+    glDades.setFeatureState(ressaltat, { hover: false });
+    ressaltat = null;
+  }
+  if (nou && !ressaltat) {
+    glDades.setFeatureState(nou, { hover: true });
+    ressaltat = nou;
+  }
+}
+
+let pendent = null;
+mapa.on("mousemove", e => {
+  if (!glDades || tactil || mesurant) return;
+  const primer = !pendent;
+  pendent = e.latlng;
+  if (primer) requestAnimationFrame(() => {
+    const f = elementA(pendent);
+    pendent = null;
+    ressalta(f);
+    mapa.getContainer().style.cursor = f ? "pointer" : "";
+  });
+});
+mapa.on("mouseout", () => { if (glDades) { ressalta(null); mapa.getContainer().style.cursor = ""; } });
+
+mapa.on("click", e => {
+  if (mesurant) return;  // (el clic afegeix un punt a la mesura)
+  const f = elementA(e.latlng);
+  if (!f) return;
+  const ll = f.geometry.type === "Point" ? L.latLng(f.geometry.coordinates[1], f.geometry.coordinates[0]) : e.latlng;
+  obreFitxa(f.properties, ll);
+});
+
+/* ===================================================================== Fitxa (popup) amb la Viquipèdia */
+/* Les etiquetes de municipis, comarques i illes duen poques propietats: es completen amb les del polígon. */
+const indexElements = new Map();
+function cercaElement(id) {
+  if (!DADES) return null;
+  if (!indexElements.size) {
+    for (const f of ["nuclis", "barris", "municipis", "comarques", "illes_et", "cims", "torrents", "embassaments", "fars", "platges_et", "badies", "caps", "espais_et", "patrimoni", "coves", "rutes", "miradors", "colls", "transport", "linies"]) {
+      for (const x of DADES[f].features) indexElements.set(x.properties.id, x.properties);
+    }
+  }
+  return indexElements.get(id) || null;
+}
+
+const NOM_IDIOMA = { ca: "català", es: "castellà", en: "anglès" };
+/* «de» + nom amb les contraccions catalanes: d'Andratx, d'Eivissa, des Castell, de sa Pobla, de Palma. */
+function de(nom) {
+  if (/^es /.test(nom)) return `des ${nom.slice(3)}`;
+  if (/^el /.test(nom)) return `del ${nom.slice(3)}`;
+  if (/^els /.test(nom)) return `dels ${nom.slice(4)}`;
+  if (/^[aeiouàèéíïòóúüh]/i.test(nom) && !/^(hi|ie|io|iu|ua|ue|ui|uo)/i.test(nom)) return `d'${nom}`;
+  return `de ${nom}`;
+}
+/* Superfície llegible: km² si és gran, ha si és mitjana, m² si és molt petita (esculls). */
+function superficie(km2) {
+  if (km2 >= 1) return `${nombre(km2, 1)} km²`;
+  if (km2 >= 0.01) return `${nombre(km2 * 100, 1)} ha`;
+  return `${nombre(km2 * 1e6)} m²`;
+}
+const nombre = (n, dec = 0) => Number(n).toLocaleString("ca", { maximumFractionDigits: dec });
+const rutaArticle = titol => encodeURIComponent(titol.replace(/ /g, "_"));
+const urlArticle = (lang, titol) => `https://${lang}.wikipedia.org/wiki/${rutaArticle(titol)}`;
+
+/* Resum d'un article (API REST de la Viquipèdia), amb memòria cau: cada article es demana una sola vegada. */
+const resums = new Map();
+function resumViquipedia(lang, titol) {
+  const clau = `${lang}|${titol}`;
+  if (!resums.has(clau)) {
+    const ctrl = new AbortController();
+    const temps = setTimeout(() => ctrl.abort(), 9000);
+    const promesa = fetch(`https://${lang}.wikipedia.org/api/rest_v1/page/summary/${rutaArticle(titol)}`, { signal: ctrl.signal })
+      .then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
+      .finally(() => clearTimeout(temps));
+    promesa.catch(() => resums.delete(clau));  // si falla, es podrà tornar a provar
+    resums.set(clau, promesa);
+  }
+  return resums.get(clau);
+}
+
+/* Petit ajudant per crear elements: el(etiqueta, classe, text) */
+function el(etiqueta, classe, text) {
+  const e = document.createElement(etiqueta);
+  if (classe) e.className = classe;
+  if (text != null) e.textContent = text;
+  return e;
+}
+
+function obreFitxa(p, latlng) {
+  const d = cercaElement(p.id) || p;
+  const arrel = el("div", "fitxa");
+  const cos = el("div", "fitxa-cos");
+  arrel.appendChild(cos);
+
+  /* Capçalera: categoria, nom i on és */
+  const esEspai = d.cat === "EspaiT" || d.cat === "EspaiM";
+  const esPatrimoni = ["Jaciment", "Castell", "Torre", "Santuari", "Cova", "Possessió"].includes(d.cat);
+  /* Espais protegits i patrimoni duen la figura concreta: «Parc natural», «Talaiot», «Torre de defensa»… */
+  const categoria = d.tipus === "illa_gran" ? "Illa" : d.fig ? d.fig : (d.cat === "Illot" && d.prop ? `Illot · ${d.prop}` : d.cat);
+  cos.appendChild(el("div", "fitxa-cat", categoria));
+  /* Escut i bandera del municipi (Wikidata → Wikimedia Commons) */
+  if (d.escut || d.bandera) {
+    const simbols = el("div", "fitxa-simbols");
+    for (const [fitxer, classe, nom] of [[d.escut, "escut", "Escut"], [d.bandera, "bandera", "Bandera"]]) {
+      if (!fitxer) continue;
+      const img = new Image();
+      img.className = classe;
+      img.alt = `${nom} ${de(d.nom)}`;
+      img.title = img.alt;
+      img.decoding = "async";
+      img.addEventListener("error", () => img.remove());
+      img.src = `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(fitxer)}?width=120`;
+      simbols.appendChild(img);
+    }
+    cos.insertBefore(simbols, cos.firstChild);
+  }
+  cos.appendChild(el("h3", null, d.nom));
+  const lloc = d.cat === "Illot" || d.cat === "Illa"
+    ? (d.mun && d.tipus !== "illa_gran" ? `Terme ${de(d.mun)}` : "")
+    : d.cat === "Torrent" || d.cat === "Ruta" || esEspai ? [d.muns, d.illa].filter(Boolean).join(" · ")
+    : [d.mun && d.mun !== d.nom ? d.mun : null, d.com && d.com !== d.illa && d.com !== d.mun ? d.com : null, d.illa !== d.nom ? d.illa : null]
+        .filter(Boolean).join(" · ");
+  if (lloc) cos.appendChild(el("div", "fitxa-lloc", lloc));
+
+  /* Dades pròpies */
+  const dades = [];
+  if (["Ciutat", "Vila", "Poble", "Llogaret"].includes(d.cat) && d.pob) {
+    dades.push(["Població", `${nombre(d.pob)} hab.${d.pob_any ? ` (${d.pob_any})` : ""}`]);
+  } else if (d.cat === "Municipi") {
+    if (d.cap && d.cap !== d.nom) dades.push(["Cap", d.cap]);
+    if (d.pob) dades.push(["Població", `${nombre(d.pob)} hab.${d.pob_any ? ` (${d.pob_any})` : ""}`]);
+    if (d.area) dades.push(["Superfície", `${nombre(d.area, 1)} km²`]);
+  } else if (d.cat === "Comarca") {
+    dades.push(["Municipis", nombre(d.n)]);
+    if (d.area) dades.push(["Superfície", `${nombre(d.area)} km²`]);
+  } else if ((d.cat === "Illa" || d.cat === "Illot") && d.area) {
+    dades.push(["Superfície", superficie(d.area)]);
+  } else if ((d.cat === "Muntanya" || d.cat === "Turó" || d.cat === "Coll") && d.ele_txt) {
+    dades.push(["Altitud", d.ele_txt]);
+  } else if (d.cat === "Platja" || d.cat === "Cala") {
+    if (d.cat === "Cala") dades.push(["Platja", d.platja ? (d.sup ? `sí, de ${d.sup}` : "sí") : "no"]);
+    else if (d.sup) dades.push(["Tipus", d.sup]);
+    if (d.area) dades.push(["Superfície de platja", superficie(d.area)]);
+  } else if (d.cat === "Embassament" && d.area) {
+    dades.push(["Superfície", superficie(d.area)]);
+  } else if (d.cat === "Torrent" && d.long) {
+    dades.push(["Longitud", `${nombre(d.long, 1)} km`]);
+  } else if (esEspai) {
+    if (d.ha_t) dades.push([d.ha_m ? "Superfície terrestre" : "Superfície", superficie(d.ha_t / 100)]);
+    if (d.ha_m) dades.push([d.ha_t ? "Superfície marina" : "Superfície", superficie(d.ha_m / 100)]);
+    if (d.zones) dades.push(["Zones", d.zones]);
+    if (d.gestio) dades.push(["Gestió", d.gestio]);
+    if (d.norma && /^https?:\/\//.test(d.url || "")) {
+      const a = el("a", null, `${d.norma} ↗`);
+      a.href = d.url;
+      a.target = "_blank";
+      a.rel = "noopener";
+      dades.push(["Norma", a]);
+    } else if (d.norma) dades.push(["Norma", d.norma]);
+    else if (/^https?:\/\//.test(d.url || "")) {
+      const a = el("a", null, "Web del Govern ↗");
+      a.href = d.url;
+      a.target = "_blank";
+      a.rel = "noopener";
+      dades.push(["Més informació", a]);
+    }
+  } else if (d.cat === "LiniaTren" || d.cat === "LiniaVaixell") {
+    if (d.km) dades.push(["Longitud", `${nombre(d.km)} km`]);
+  } else if (d.cat === "Estació" || d.cat === "Port" || d.cat === "Aeroport" || d.cat === "Mirador") {
+    if (d.alt) dades.push(["També", d.alt]);
+    if (d.iata) dades.push(["Codi IATA", d.iata]);
+    if (d.linies) dades.push(["Línies", d.linies]);
+  } else if (d.cat === "Ruta") {
+    dades.push(["Longitud", `${nombre(d.km)} km`]);
+    if (d.etapes) dades.push(["Etapes", nombre(d.etapes)]);
+  } else if (esPatrimoni) {
+    if (d.alt) dades.push(["També", d.alt]);
+    if (d.prot) dades.push(["Protecció", d.prot]);
+  }
+  if (dades.length) {
+    const dl = el("dl", "fitxa-dades");
+    for (const [k, v] of dades) {
+      dl.appendChild(el("dt", null, k));
+      const dd = el("dd", null, v instanceof Node ? null : v);
+      if (v instanceof Node) dd.appendChild(v);
+      dl.appendChild(dd);
+    }
+    cos.appendChild(dl);
+  }
+
+  /* Zona de la Viquipèdia: s'omple quan arriba el resum */
+  const wiki = el("div", "fitxa-wiki");
+  cos.appendChild(wiki);
+
+  const popup = L.popup({
+    maxWidth: 300, minWidth: 270, className: "fitxa-popup",
+    autoPanPaddingTopLeft: [20, window.matchMedia("(max-width: 720px)").matches ? 64 : 20],  // botó «Cerca i capes»
+    autoPanPaddingBottomRight: [20, 20],
+  }).setLatLng(latlng).setContent(arrel).openOn(mapa);
+  /* L'enllaç per compartir duu la fitxa oberta */
+  fitxaOberta = d.id;
+  popup.on("remove", () => { if (fitxaOberta === d.id) { fitxaOberta = null; desaAdreca(); } });
+  desaAdreca();
+
+  const [lang, titol] = (d.w || "").split("|");
+  if (!titol) {
+    senseArticle(wiki, d);
+    if (d.img) fotoCommons(arrel, cos, wiki, d.img, popup);
+    popup.update();
+    return;
+  }
+
+  wiki.appendChild(esquelet());
+  resumViquipedia(lang, titol)
+    .then(r => {
+      wiki.replaceChildren();
+      if (r.type === "disambiguation" || !r.extract) { senseArticle(wiki, d); return; }
+      if (!(r.thumbnail && /^https:\/\//.test(r.thumbnail.source || "")) && d.img) fotoCommons(arrel, cos, null, d.img, popup);
+      if (r.thumbnail && /^https:\/\//.test(r.thumbnail.source || "")) {
+        const img = new Image();
+        img.className = "fitxa-img";
+        img.alt = "";
+        img.decoding = "async";
+        img.addEventListener("load", () => popup.update());
+        img.addEventListener("error", () => img.remove());
+        img.src = r.thumbnail.source;
+        arrel.insertBefore(img, cos);
+      }
+      const resum = el("p", "fitxa-resum", r.extract);
+      resum.lang = lang;
+      wiki.appendChild(resum);
+      if (lang !== "ca") wiki.appendChild(el("div", "fitxa-avis", `Article en ${NOM_IDIOMA[lang] || lang}: encara no n'hi ha en català`));
+      /* Seguretat: l'enllaç de la resposta només es fa servir si és https://….wikipedia.org (mai «javascript:» ni un altre lloc) */
+      const urlApi = r.content_urls && r.content_urls.desktop && r.content_urls.desktop.page;
+      const url = /^https:\/\/[a-z-]+\.wikipedia\.org\//.test(urlApi || "") ? urlApi : urlArticle(lang, titol);
+      wiki.appendChild(botoArticle(lang, titol, url));
+      wiki.appendChild(el("div", "fitxa-font", lang === "ca" ? "Text: Viquipèdia · CC BY-SA" : "Text: Wikipedia · CC BY-SA"));
+    })
+    .catch(() => {
+      wiki.replaceChildren(el("p", "fitxa-error", "No s'ha pogut carregar el resum (sense connexió?)."),
+                           botoArticle(lang, titol, urlArticle(lang, titol)));
+    })
+    .finally(() => popup.update());
+}
+
+/* Foto de Wikimedia Commons (P18 de Wikidata) quan el lloc no té article o l'article no en té. */
+function fotoCommons(arrel, cos, credit, fitxer, popup) {
+  const img = new Image();
+  img.className = "fitxa-img";
+  img.alt = "";
+  img.decoding = "async";
+  img.addEventListener("load", () => popup.update());
+  img.addEventListener("error", () => img.remove());
+  img.src = `https://commons.wikimedia.org/wiki/Special:FilePath/${encodeURIComponent(fitxer)}?width=400`;
+  arrel.insertBefore(img, cos);
+  if (credit) {
+    const a = el("a", null, "Foto: Wikimedia Commons");
+    a.href = `https://commons.wikimedia.org/wiki/File:${encodeURIComponent(fitxer.replace(/ /g, "_"))}`;
+    a.target = "_blank";
+    a.rel = "noopener";
+    const peu = el("div", "fitxa-font");
+    peu.appendChild(a);
+    credit.appendChild(peu);
+  }
+}
+
+function botoArticle(lang, titol, url) {
+  const a = el("a", "fitxa-boto", lang === "ca" ? "Llegeix-ne més a la Viquipèdia" : `Llegeix l'article en ${NOM_IDIOMA[lang] || lang}`);
+  a.href = url;
+  a.target = "_blank";
+  a.rel = "noopener";
+  a.title = `${titol} — ${lang}.wikipedia.org`;
+  return a;
+}
+
+function senseArticle(cont, d) {
+  const caixa = el("div", "fitxa-sense");
+  caixa.appendChild(el("p", null, "Encara no hi ha cap article a la Viquipèdia sobre aquest lloc."));
+  const a = el("a", null, "Cerca-ho a la Viquipèdia ↗");
+  a.href = `https://ca.wikipedia.org/w/index.php?search=${encodeURIComponent(d.nom)}&ns0=1`;
+  a.target = "_blank";
+  a.rel = "noopener";
+  caixa.appendChild(a);
+  cont.appendChild(caixa);
+}
+
+function esquelet() {
+  const e = el("div", "fitxa-esquelet");
+  e.setAttribute("role", "status");
+  e.setAttribute("aria-label", "Carregant el resum de la Viquipèdia");
+  for (const amplada of [100, 92, 96, 60]) {
+    const linia = el("span");
+    linia.style.width = `${amplada}%`;
+    e.appendChild(linia);
+  }
+  return e;
+}
+
+/* ===================================================================== Llegenda */
+function pintaLlegenda() {
+  const cont = document.getElementById("seccions-capes");
+  for (const grup of GRUPS_CAPES) {
+    const sec = document.createElement("section");
+    sec.className = "seccio";
+    const h = document.createElement("h2");
+    const tg = document.createElement("label");
+    tg.className = "grup-toggle";
+    tg.title = `Mostra o amaga totes les capes de «${grup.titol}»`;
+    tg.innerHTML = `<input type="checkbox" data-grup="${GRUPS_CAPES.indexOf(grup)}" ${DADES ? "" : "disabled"}><span></span>`;
+    tg.querySelector("span").textContent = grup.titol;
+    tg.querySelector("input").setAttribute("aria-label", `Totes les capes de ${grup.titol}`);
+    tg.querySelector("input").addEventListener("change", ev => posaCapes(grup.capes.map(c => c.id), ev.target.checked));
+    h.appendChild(tg);
+    sec.appendChild(h);
+    for (const c of grup.capes) {
+      const disponible = !!DADES;
+      const lab = document.createElement("label");
+      lab.className = "capa" + (disponible ? "" : " desactivada");
+      lab.innerHTML = `
+        <input type="checkbox" data-capa="${c.id}" ${disponible && estatCapes[c.id] ? "checked" : ""} ${disponible ? "" : "disabled"}>
+        <span class="mostra m-${c.mostra}"><i>${c.mostra === "illes" ? "Aa" : ""}</i></span>
+        <span class="nom"></span>
+        <span class="compte"></span>`;
+      lab.querySelector(".nom").textContent = c.nom;
+      lab.querySelector(".compte").textContent = disponible ? c.compte(DADES).toLocaleString("ca") : "—";
+      lab.querySelector(".compte").dataset.compte = c.id;
+      lab.querySelector("input").addEventListener("change", ev => canviaCapa(c.id, ev.target.checked));
+      sec.appendChild(lab);
+    }
+    cont.appendChild(sec);
+  }
+  if (DADES && DADES.data) {
+    const peu = document.getElementById("peu");
+    peu.insertAdjacentText("beforeend", ` · ${DADES.data}`);
+  }
+}
+pintaLlegenda();
+
+/* ===================================================================== Totes les capes */
+function totesLesCapes(visible) {
+  posaCapes(GRUPS_CAPES.flatMap(g => g.capes.map(c => c.id)), visible);
+}
+/* Si n'hi ha algunes d'enceses («–»), el clic les encén totes; si ja ho estaven totes, les apaga. */
+document.getElementById("totes-capes").addEventListener("change", ev => totesLesCapes(ev.target.checked));
+actualitzaCaselles();
+
+/* ===================================================================== Cercador */
+const entradaCerca = document.getElementById("cerca");
+const llistaResultats = document.getElementById("resultats");
+if (!DADES) document.querySelectorAll("#totes-capes, #cerca").forEach(b => { b.disabled = true; });
+
+/* «Sóller» → «soller», «Pil·larí» → «pillari», apòstrofs tipogràfics → «'». */
+const normalitza = t => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+  .replace(/[\u2019`\u00b4]/g, "'").replace(/\u00b7/g, "");
+const PRIORITAT = { Ciutat: 0, Vila: 1, IllaGran: 1.5, Municipi: 2, Poble: 3, Comarca: 3, Badia: 3.1, Embassament: 3.2, Muntanya: 3.5, Platja: 3.6, Cala: 3.6, Illa: 4, Far: 4.2,
+                    Torrent: 3.5, Castell: 3.3, EspaiT: 3.65, EspaiM: 3.7, Torre: 4.3, Jaciment: 4.6, Santuari: 3.4, Cova: 4.4, "Possessió": 4.8, Ruta: 3.0, Aeroport: 2.5, Port: 3.2, LiniaTren: 3.3, LiniaVaixell: 3.6, "Estació": 4.0,
+                    Mirador: 4.5, Coll: 5.6, Llogaret: 5, "Turó": 5.5, Cap: 5.8, Punta: 5.8, Barri: 6, Illot: 7 };
+/* L'article inicial no compta per ordenar: «arenal» troba primer «s'Arenal de Llucmajor» (poble) que no un barri. */
+const treuArticle = clau => clau.replace(/^(es|sa|ses|na|en|el|la|els|les) /, "").replace(/^(s|n|l)'/, "");
+const CAPA_DE = { Ciutat: "ciutat", Vila: "vila", Poble: "poble", Llogaret: "llogaret", Barri: "barri",
+                  Municipi: "termes", Comarca: "comarques", Illa: "illes", Illot: "illes",
+                  Muntanya: "muntanya", "Turó": "turo", Torrent: "torrent", Embassament: "embassament", Far: "far",
+                  Platja: "platja", Cala: "platja", Badia: "badia", Cap: "cap", Punta: "cap",
+                  EspaiT: "espai-terra", EspaiM: "espai-mar", Jaciment: "jaciment", Castell: "castell", Torre: "torre",
+                  Santuari: "santuari", Cova: "cova", "Possessió": "possessio", Ruta: "ruta",
+                  Aeroport: "aeroport", Port: "vaixell", LiniaTren: "tren", LiniaVaixell: "vaixell", "Estació": "tren",
+                  Mirador: "mirador", Coll: "coll" };
+const MOSTRA_DE = { Ciutat: "ciutat", Vila: "vila", Poble: "poble", Llogaret: "llogaret", Barri: "barri",
+                    Municipi: "municipi", Comarca: "comarca", Illa: "illes", Illot: "illes",
+                    Muntanya: "muntanya", "Turó": "turo", Torrent: "torrent", Embassament: "embassament", Far: "far",
+                  Platja: "platja", Cala: "platja", Badia: "badia", Cap: "cap", Punta: "cap",
+                  EspaiT: "espai-terra", EspaiM: "espai-mar", Jaciment: "jaciment", Castell: "castell", Torre: "torre",
+                  Santuari: "santuari", Cova: "cova", "Possessió": "possessio", Ruta: "ruta",
+                  Aeroport: "aeroport", Port: "vaixell", LiniaTren: "tren", LiniaVaixell: "vaixell", "Estació": "tren",
+                  Mirador: "mirador", Coll: "coll" };
+const ZOOM_DE = { Ciutat: 12, Vila: 13, Poble: 13.5, Llogaret: 14.5, Barri: 14.5, Illa: 12.5, Illot: 14.5,
+                  Muntanya: 13, "Turó": 14, Far: 14,
+                  Platja: 15, Cala: 15, Badia: 11.5, Cap: 14.5, Punta: 14.5, Jaciment: 15, Castell: 14, Torre: 15, Santuari: 15, Cova: 15.5, "Possessió": 15, Aeroport: 13, Port: 14, "Estació": 15, Mirador: 15, Coll: 15 };
+
+/* Límits (LatLngBounds) de qualsevol geometria GeoJSON */
+function limits(geom) {
+  let s = 90, o = 180, n = -90, e = -180;
+  const visita = c => {
+    if (typeof c[0] === "number") { o = Math.min(o, c[0]); e = Math.max(e, c[0]); s = Math.min(s, c[1]); n = Math.max(n, c[1]); }
+    else c.forEach(visita);
+  };
+  visita(geom.coordinates);
+  return L.latLngBounds([s, o], [n, e]);
+}
+
+const indexCerca = [];
+function construeixIndex() {
+  const afegeix = (p, cat, sub, geom, extra = {}) => {
+    const clau = normalitza(p.nom);
+    indexCerca.push({ p, cat, sub, geom, clau, clauSA: treuArticle(clau),
+                      paraules: clau.split(/[\s'\-]+/).filter(Boolean), ...extra });
+  };
+  const lloc = p => [p.mun && p.mun !== p.nom ? p.mun : null, p.illa].filter(Boolean).join(", ");
+  for (const f of DADES.nuclis.features) afegeix(f.properties, f.properties.cat, `${f.properties.cat} · ${lloc(f.properties)}`, f.geometry);
+  for (const f of DADES.barris.features) afegeix(f.properties, "Barri", `Barri · ${lloc(f.properties)}`, f.geometry);
+  for (const f of DADES.cims.features) {
+    const p = f.properties;
+    afegeix(p, p.cat, `${p.cat}${p.ele_txt ? ` · ${p.ele_txt}` : ""} · ${lloc(p)}`, f.geometry);
+  }
+  for (const f of DADES.torrents.features) {
+    const p = f.properties;
+    afegeix(p, "Torrent", `Torrent · ${p.muns}, ${p.illa}`, f.geometry, { lloc: [p.lon, p.lat], limits: limits(f.geometry) });
+  }
+  for (const f of DADES.embassaments.features) {
+    const p = f.properties;
+    afegeix(p, "Embassament", `Embassament · ${lloc(p)}`, f.geometry,
+            { lloc: DADES.embassaments_et.features.find(x => x.properties.id === p.id).geometry.coordinates,
+              limits: limits(f.geometry) });
+  }
+  for (const f of DADES.fars.features) afegeix(f.properties, "Far", `Far · ${lloc(f.properties)}`, f.geometry);
+  /* Patrimoni: també es troba per l'altre nom («Sa Barraca de l'Amo» → Talaiot de Son Massot) */
+  for (const f of DADES.patrimoni.features) {
+    const p = f.properties;
+    afegeix(p, p.cat, `${p.fig} · ${lloc(p)}`, f.geometry, p.alt ? { alias: normalitza(p.alt) } : {});
+  }
+  /* Miradors, colls i transport (etapa 20) */
+  for (const col of ["miradors", "colls", "transport"]) {
+    for (const f of DADES[col].features) {
+      const p = f.properties;
+      afegeix(p, p.cat, `${p.fig}${p.ele_txt ? ` · ${p.ele_txt}` : ""} · ${lloc(p)}`, f.geometry,
+              { ...(p.alt ? { alias: normalitza(p.alt) } : {}), ...(p.iata ? { alias: normalitza(p.iata) } : {}) });
+    }
+  }
+  for (const f of DADES.linies.features) {
+    const p = f.properties;
+    const [o, s, e, n] = p.lim;
+    const llarg = f.geometry.coordinates.reduce((a, b) => (b.length > a.length ? b : a));
+    afegeix(p, p.cat, `${p.fig}${p.illa ? ` · ${p.illa}` : ""}`, f.geometry,
+            { limits: L.latLngBounds([s, o], [n, e]), lloc: llarg[Math.floor(llarg.length / 2)] });
+  }
+  /* Rutes: també pel codi («gr 221») */
+  for (const f of DADES.rutes.features) {
+    const p = f.properties;
+    const [o, s, e, n] = p.lim;
+    /* La fitxa s'obre al mig del tram més llarg (el centre del requadre pot caure lluny de la ruta) */
+    const llarg = f.geometry.coordinates.reduce((a, b) => (b.length > a.length ? b : a));
+    afegeix(p, "Ruta", `${p.ref} · ${p.illa}`, f.geometry, { alias: normalitza(p.ref), limits: L.latLngBounds([s, o], [n, e]),
+                                                            lloc: llarg[Math.floor(llarg.length / 2)] });
+  }
+  for (const f of DADES.coves.features) {
+    const p = f.properties;
+    afegeix(p, "Cova", `${p.fig} · ${lloc(p)}`, f.geometry, p.alt ? { alias: normalitza(p.alt) } : {});
+  }
+  for (const f of DADES.espais_et.features) {
+    const p = f.properties;
+    const [o, s, e, n] = p.lim;
+    afegeix(p, p.cat, `${p.fig} · ${p.illa}`, f.geometry, { limits: L.latLngBounds([s, o], [n, e]) });
+  }
+  for (const col of ["platges_et", "badies", "caps"]) {
+    for (const f of DADES[col].features) afegeix(f.properties, f.properties.cat, `${f.properties.cat} · ${lloc(f.properties)}`, f.geometry);
+  }
+  const etiqueta = (col, id) => DADES[col].features.find(x => x.properties.id === id);
+  for (const f of DADES.municipis.features) {
+    const p = f.properties;
+    afegeix(p, "Municipi", `Municipi · ${p.com !== p.illa ? `${p.com}, ` : ""}${p.illa}`, f.geometry,
+            { lloc: etiqueta("municipis_et", p.id).geometry.coordinates });
+  }
+  for (const f of DADES.comarques.features) {
+    const p = f.properties;
+    const et = etiqueta("comarques_et", p.id).geometry;
+    afegeix(p, "Comarca", `Comarca · ${p.illa}`, f.geometry,
+            { lloc: et.type === "Point" ? et.coordinates : et.coordinates[0].map((v, i) => (v + et.coordinates[1][i]) / 2) });
+  }
+  for (const f of DADES.illes_et.features) {
+    const p = f.properties;
+    if (p.tipus === "illa_gran") {
+      /* Les illes grans no tenen polígon: s'enquadren amb els seus municipis. */
+      const b = DADES.municipis.features.filter(m => m.properties.illa === p.nom)
+        .reduce((acc, m) => acc.extend(limits(m.geometry)), L.latLngBounds([]));
+      afegeix(p, "Illa", "Illa", null, { limits: b, gran: true });
+    } else {
+      const poligon = DADES.illes.features.find(x => x.properties.id === p.id);
+      afegeix(p, p.cat, `${p.cat} · ${p.mun || p.prop || ""}`, f.geometry,
+              { limits: poligon && p.area > 0.5 ? limits(poligon.geometry) : null });
+    }
+  }
+}
+if (DADES) construeixIndex();
+
+function cerca(text) {
+  const q = normalitza(text.trim());
+  if (q.length < 2) return [];
+  const trobats = [];
+  for (const e of indexCerca) {
+    let punts;
+    if (e.clau === q || e.clauSA === q) punts = 0;
+    else if (e.clau.startsWith(q) || e.clauSA.startsWith(q)) punts = 1;
+    else if (e.paraules.some(w => w.startsWith(q))) punts = 2;  // «pobla» → sa Pobla, «arenal» → s'Arenal
+    else if (e.clau.includes(q) || (e.alias && e.alias.includes(q))) punts = 3;
+    else continue;
+    trobats.push({ e, punts });
+  }
+  const prio = e => PRIORITAT[e.gran ? "IllaGran" : e.cat] ?? 9;
+  /* Amb el filtre per illa, els llocs d'aquella illa van davant (els de les altres també surten). */
+  const fora = e => (illaFiltre && !(e.p.il || "").includes(illaFiltre) ? 1 : 0);
+  /* Desempat: els llocs amb article a la Viquipèdia (solen ser els coneguts) van davant: «trenc» → Platja des Trenc. */
+  trobats.sort((a, b) => fora(a.e) - fora(b.e) || a.punts - b.punts || prio(a.e) - prio(b.e) || (b.e.p.w ? 1 : 0) - (a.e.p.w ? 1 : 0)
+    || a.e.p.nom.length - b.e.p.nom.length || a.e.p.nom.localeCompare(b.e.p.nom, "ca"));
+  return trobats.slice(0, 8).map(t => t.e);
+}
+
+/* Nom amb la part que coincideix ressaltada (respectant accents i majúscules de l'original). */
+function nomRessaltat(nom, q) {
+  const frag = document.createDocumentFragment();
+  let norm = "", origen = [];
+  for (let i = 0; i < nom.length; i++) {
+    const n = normalitza(nom[i]);
+    for (const ch of n) { norm += ch; origen.push(i); }
+  }
+  const pos = norm.indexOf(normalitza(q.trim()));
+  if (pos < 0 || !q.trim()) { frag.append(nom); return frag; }
+  const ini = origen[pos], fi = origen[pos + normalitza(q.trim()).length - 1] + 1;
+  const mark = document.createElement("mark");
+  mark.textContent = nom.slice(ini, fi);
+  frag.append(nom.slice(0, ini), mark, nom.slice(fi));
+  return frag;
+}
+
+let resultatsActuals = [], seleccionat = -1;
+function pintaResultats() {
+  const q = entradaCerca.value;
+  resultatsActuals = cerca(q);
+  seleccionat = resultatsActuals.length ? 0 : -1;
+  llistaResultats.replaceChildren();
+  if (normalitza(q.trim()).length < 2) { tancaResultats(); return; }
+  if (!resultatsActuals.length) {
+    const li = document.createElement("li");
+    li.className = "r-buit";
+    li.textContent = `Cap lloc coincideix amb «${q.trim()}»`;
+    llistaResultats.appendChild(li);
+  }
+  resultatsActuals.forEach((e, i) => {
+    const li = document.createElement("li");
+    li.id = `resultat-${i}`;
+    li.setAttribute("role", "option");
+    li.innerHTML = `<span class="mostra m-${MOSTRA_DE[e.cat]}"><i>${MOSTRA_DE[e.cat] === "illes" ? "Aa" : ""}</i></span>
+                    <span class="r-nom"></span><span class="r-sub"></span>`;
+    li.querySelector(".r-nom").appendChild(nomRessaltat(e.p.nom, q));
+    li.querySelector(".r-sub").textContent = e.sub;
+    li.addEventListener("mousedown", ev => ev.preventDefault());  // no perdre el focus abans del clic
+    li.addEventListener("click", () => vesA(e));
+    llistaResultats.appendChild(li);
+  });
+  llistaResultats.hidden = false;
+  entradaCerca.setAttribute("aria-expanded", "true");
+  marcaSeleccionat();
+}
+function marcaSeleccionat() {
+  [...llistaResultats.querySelectorAll('[role="option"]')].forEach((li, i) => {
+    li.setAttribute("aria-selected", String(i === seleccionat));
+    if (i === seleccionat) li.scrollIntoView({ block: "nearest" });
+  });
+  if (seleccionat >= 0) entradaCerca.setAttribute("aria-activedescendant", `resultat-${seleccionat}`);
+  else entradaCerca.removeAttribute("aria-activedescendant");
+}
+function tancaResultats() {
+  llistaResultats.hidden = true;
+  entradaCerca.setAttribute("aria-expanded", "false");
+  entradaCerca.removeAttribute("aria-activedescendant");
+}
+
+entradaCerca.addEventListener("input", pintaResultats);
+entradaCerca.addEventListener("focus", () => { if (entradaCerca.value.trim()) pintaResultats(); });
+entradaCerca.addEventListener("blur", () => setTimeout(tancaResultats, 120));
+entradaCerca.addEventListener("keydown", ev => {
+  if (ev.key === "ArrowDown" || ev.key === "ArrowUp") {
+    if (!resultatsActuals.length) return;
+    ev.preventDefault();
+    const n = resultatsActuals.length;
+    seleccionat = (seleccionat + (ev.key === "ArrowDown" ? 1 : -1) + n) % n;
+    marcaSeleccionat();
+  } else if (ev.key === "Enter") {
+    ev.preventDefault();
+    if (resultatsActuals[seleccionat]) vesA(resultatsActuals[seleccionat]);
+  } else if (ev.key === "Escape") {
+    if (!llistaResultats.hidden) tancaResultats(); else { entradaCerca.value = ""; entradaCerca.blur(); }
+  }
+});
+/* Drecera: «/» posa el cursor al cercador (si no s'està escrivint en un altre camp). */
+document.addEventListener("keydown", ev => {
+  if (ev.key !== "/" || ev.ctrlKey || ev.metaKey || ev.altKey) return;
+  if (ev.target.closest && ev.target.closest("input, textarea, [contenteditable]")) return;
+  ev.preventDefault();
+  llegendaOberta(true);
+  entradaCerca.focus();
+  entradaCerca.select();
+});
+
+/* Senyal que batega damunt el lloc trobat */
+let marcaSenyal = null;
+function senyal(latlng) {
+  if (marcaSenyal) marcaSenyal.remove();
+  marcaSenyal = L.marker(latlng, {
+    icon: L.divIcon({ className: "senyal", html: "<span></span>", iconSize: [46, 46] }),
+    interactive: false, keyboard: false,
+  }).addTo(mapa);
+  const aquesta = marcaSenyal;
+  setTimeout(() => { if (marcaSenyal === aquesta) { aquesta.remove(); marcaSenyal = null; } }, 4500);
+}
+
+/* Punt on s'obre la fitxa d'una entrada del cercador */
+function puntDe(e) {
+  if (e.gran) return e.limits.getCenter();
+  if (e.lloc) return L.latLng(e.lloc[1], e.lloc[0]);
+  return L.latLng(e.geom.coordinates[1], e.geom.coordinates[0]);
+}
+
+let navegacio = 0;
+const menysMoviment = window.matchMedia("(prefers-reduced-motion: reduce)");
+/* Anar al lloc triat: encén la seva capa si era apagada, s'hi acosta, l'assenyala i n'obre la fitxa. */
+function vesA(e) {
+  tancaResultats();
+  entradaCerca.value = e.p.nom;
+  entradaCerca.blur();
+  const capa = CAPA_DE[e.cat];
+  if (capa && !estatCapes[capa]) canviaCapa(capa, true);
+  mapa.closePopup();
+
+  /* Si hi ha una illa triada i el lloc és a una altra, el filtre passa a la del lloc. */
+  if (illaFiltre && !(e.p.il || "").includes(illaFiltre)) posaIlla(e.p.il && e.p.il.length === 1 ? e.p.il : null, { vola: false });
+
+  const latlng = puntDe(e);
+  let limitsLloc = e.limits || null;
+  if (!limitsLloc && (e.cat === "Municipi" || e.cat === "Comarca")) limitsLloc = limits(e.geom);
+
+  if (window.matchMedia("(max-width: 720px)").matches) llegendaOberta(false, false);
+
+  const aquesta = ++navegacio;  // si mentrestant se'n fa una altra, aquesta ja no obre res
+  let fet = false;
+  const enArribar = () => {
+    if (fet || aquesta !== navegacio) return;
+    fet = true;
+    senyal(latlng);
+    obreFitxa(e.p, latlng);
+  };
+  mapa.once("moveend", enArribar);
+  setTimeout(enArribar, 2200);  // per si el mapa ja hi era i no es mou
+  const animat = !menysMoviment.matches;
+  if (limitsLloc) {
+    if (animat) mapa.flyToBounds(limitsLloc, { padding: [40, 40], maxZoom: 14, duration: 0.9 });
+    else mapa.fitBounds(limitsLloc, { padding: [40, 40], maxZoom: 14, animate: false });
+  } else if (animat) mapa.flyTo(latlng, ZOOM_DE[e.cat] || 13, { duration: 0.9 });
+  else mapa.setView(latlng, ZOOM_DE[e.cat] || 13, { animate: false });
+}
+
+/* Obrir i tancar la llegenda */
+const botoObre = document.getElementById("obre-llegenda");
+function llegendaOberta(oberta, desa = true) {
+  document.body.classList.toggle("llegenda-tancada", !oberta);
+  botoObre.hidden = oberta;
+  botoObre.setAttribute("aria-expanded", String(oberta));
+  setTimeout(() => mapa.invalidateSize(), 250);
+  if (desa) desaPrefs({ llegenda: oberta });
+}
+const esCalaix = () => window.matchMedia("(max-width: 720px)").matches;
+document.getElementById("tanca-llegenda").addEventListener("click", () => {
+  llegendaOberta(false);
+  if (esCalaix()) botoObre.focus();
+});
+botoObre.addEventListener("click", () => {
+  llegendaOberta(true);
+  if (esCalaix()) setTimeout(() => entradaCerca.focus({ preventScroll: true }), 230);  // quan acaba l'animació
+});
+/* Esc tanca el calaix del mòbil (si no s'està fent servir la llista de resultats del cercador). */
+document.addEventListener("keydown", ev => {
+  if (ev.key !== "Escape" || !esCalaix() || document.body.classList.contains("llegenda-tancada")) return;
+  if (!llistaResultats.hidden) return;
+  llegendaOberta(false);
+  botoObre.focus();
+});
+const esMobil = window.matchMedia("(max-width: 720px)").matches;
+llegendaOberta(esMobil ? false : prefs.llegenda !== false, false);
+
+/* ===================================================================== Filtre per illa i botons «Vés a…» (etapa 22) */
+/* Cada element du «il», les lletres de les illes on és (eines/5_construeix.py): Palma és «MC» (Mallorca i Cabrera). */
+const ILLES_FILTRE = [
+  { id: "M", nom: "Mallorca", clau: "mallorca", lim: [[39.26, 2.30], [39.97, 3.48]] },
+  { id: "N", nom: "Menorca", clau: "menorca", lim: [[39.80, 3.79], [40.10, 4.33]] },
+  { id: "E", nom: "Eivissa", clau: "eivissa", lim: [[38.83, 1.19], [39.12, 1.63]] },
+  { id: "F", nom: "Formentera", clau: "formentera", lim: [[38.635, 1.37], [38.81, 1.59]] },
+  { id: "C", nom: "Cabrera", clau: "cabrera", lim: [[39.11, 2.90], [39.22, 3.03]] },
+];
+let illaFiltre = null;  // lletra de l'illa triada, o null (totes)
+
+/* Afegeix el filtre de l'illa al filtre propi de cada capa de dades (o el treu). */
+function aplicaFiltreIlla() {
+  if (!glDades) return;
+  const filtre = illaFiltre ? ["in", illaFiltre, ["to-string", ["get", "il"]]] : null;
+  for (const g of GRUPS_CAPES) for (const c of g.capes) for (const id of c.gl) {
+    if (!glDades.getLayer(id)) continue;
+    const orig = filtresOriginals[id];
+    glDades.setFilter(id, filtre && orig ? ["all", orig, filtre] : (filtre || orig));
+  }
+}
+
+/* Les dades només de l'illa triada (per als comptes de la llegenda) */
+function dadesDeLIlla() {
+  if (!illaFiltre) return DADES;
+  const v = {};
+  for (const [k, x] of Object.entries(DADES)) {
+    v[k] = x && x.features ? { ...x, features: x.features.filter(f => (f.properties.il || "").includes(illaFiltre)) } : x;
+  }
+  return v;
+}
+function actualitzaComptes() {
+  if (!DADES) return;
+  const d = dadesDeLIlla();
+  for (const g of GRUPS_CAPES) for (const c of g.capes) {
+    const span = document.querySelector(`[data-compte="${c.id}"]`);
+    if (span) span.textContent = c.compte(d).toLocaleString("ca");
+  }
+  const nota = document.getElementById("illes-nota");
+  const il = ILLES_FILTRE.find(x => x.id === illaFiltre);
+  nota.hidden = !il;
+  if (il) nota.textContent = `Només es mostren els llocs ${de(il.nom)}.`;
+}
+
+function enquadraIlla(il, animat) {
+  const b = L.latLngBounds(il.lim);
+  const opcions = { padding: [24, 24], maxZoom: 13 };
+  if (animat && !menysMoviment.matches) mapa.flyToBounds(b, { ...opcions, duration: 0.9 });
+  else mapa.fitBounds(b, { ...opcions, animate: false });
+}
+
+/* Tria l'illa (o totes, amb null): filtra les capes i, si «vola», hi va. */
+function posaIlla(lletra, { vola = true } = {}) {
+  illaFiltre = ILLES_FILTRE.some(x => x.id === lletra) ? lletra : null;
+  for (const b of document.querySelectorAll("#illes-botons button")) {
+    b.setAttribute("aria-pressed", String((b.dataset.illa || null) === illaFiltre));
+  }
+  aplicaFiltreIlla();
+  actualitzaComptes();
+  if (vola) {
+    mapa.closePopup();
+    if (esCalaix()) llegendaOberta(false, false);
+    const il = ILLES_FILTRE.find(x => x.id === illaFiltre);
+    if (il) enquadraIlla(il, true); else vistaInicial(true);
+  }
+  desaAdreca();
+}
+
+(function pintaBotonsIlles() {
+  const cont = document.getElementById("illes-botons");
+  for (const il of [{ id: "", nom: "Totes" }, ...ILLES_FILTRE]) {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.textContent = il.nom;
+    if (il.id) b.dataset.illa = il.id;
+    b.title = il.id ? `Vés a ${il.nom} i mostra només els seus llocs` : "Mostra totes les illes";
+    b.setAttribute("aria-pressed", String(!il.id));
+    b.disabled = !DADES;
+    b.addEventListener("click", () => posaIlla(il.id || null));
+    cont.appendChild(b);
+  }
+})();
+
+/* ===================================================================== Enllaç per compartir (etapa 22) */
+/* L'adreça de la pàgina sempre duu l'estat del mapa, i es pot copiar i enviar:
+     #12.5/39.7670/2.7150&illa=mallorca&lloc=n123&base=clar&capes=ciutat,vila
+   (zoom/latitud/longitud; illa triada; fitxa oberta; mapa base si no és «Relleu»; capes si no són les de sempre) */
+const IDS_CAPES = GRUPS_CAPES.flatMap(g => g.capes.map(c => c.id));
+const CAPES_DEFECTE = Object.fromEntries(GRUPS_CAPES.flatMap(g => g.capes.map(c => [c.id, !!c.actiu])));
+
+function adrecaActual() {
+  const c = mapa.getCenter();
+  const parts = [`${+mapa.getZoom().toFixed(2)}/${c.lat.toFixed(4)}/${c.lng.toFixed(4)}`];
+  const il = ILLES_FILTRE.find(x => x.id === illaFiltre);
+  if (il) parts.push(`illa=${il.clau}`);
+  if (fitxaOberta) parts.push(`lloc=${encodeURIComponent(fitxaOberta)}`);
+  if (baseActual !== "relleu") parts.push(`base=${baseActual}`);
+  if (IDS_CAPES.some(id => !!estatCapes[id] !== CAPES_DEFECTE[id])) {
+    parts.push(`capes=${IDS_CAPES.filter(id => estatCapes[id]).join(",") || "cap"}`);
+  }
+  return `#${parts.join("&")}`;
+}
+
+function desaAdreca() {
+  if (aplicantAdreca) return;
+  clearTimeout(adrecaPendent);
+  adrecaPendent = setTimeout(escriuAdreca, 200);
+}
+function escriuAdreca() {
+  clearTimeout(adrecaPendent);
+  const h = adrecaActual();
+  if (h === location.hash) return;
+  try { history.replaceState(history.state, "", h); } catch (e) { /* alguns navegadors no ho permeten amb file:// */ }
+}
+mapa.on("moveend", desaAdreca);
+
+/* Llegeix l'estat de l'adreça (o null si no en duu) */
+function llegeixAdreca(hash) {
+  const parts = (hash || "").replace(/^#/, "").split("&").filter(Boolean);
+  const r = {};
+  const m = parts.length && /^(\d+(?:\.\d+)?)\/(-?\d+(?:\.\d+)?)\/(-?\d+(?:\.\d+)?)$/.exec(parts[0]);
+  if (m) r.vista = { z: +m[1], lat: +m[2], lng: +m[3] };
+  for (const x of parts) {
+    const i = x.indexOf("=");
+    if (i > 0) { try { r[x.slice(0, i)] = decodeURIComponent(x.slice(i + 1)); } catch (e) { /* mal codificat */ } }
+  }
+  return r.vista || r.lloc || r.illa ? r : null;
+}
+
+/* Posa el mapa com diu l'adreça. Amb vista, l'adreça és l'estat sencer: capes i mapa base que diu (o els de sempre),
+   sense tocar les preferències desades del visitant. */
+function aplicaAdreca(h) {
+  aplicantAdreca = true;
+  try {
+    if (h.vista) {
+      posaMapaBase(h.base || "relleu", false);
+      const actives = h.capes ? new Set(h.capes.split(",")) : null;
+      for (const id of IDS_CAPES) estatCapes[id] = actives ? actives.has(id) : CAPES_DEFECTE[id];
+      aplicaCapes();
+      actualitzaCaselles();
+    }
+    const il = ILLES_FILTRE.find(x => x.clau === normalitza(h.illa || ""));
+    posaIlla(il ? il.id : null, { vola: false });
+    mapa.closePopup();
+    if (h.vista && Number.isFinite(h.vista.lat + h.vista.lng + h.vista.z)) {
+      mapa.setView([h.vista.lat, h.vista.lng], h.vista.z, { animate: false });
+    } else if (il) enquadraIlla(il, false);
+    else vistaInicial(false);
+    const e = h.lloc && DADES ? indexCerca.find(x => x.p.id === h.lloc) : null;
+    if (e) {
+      const capa = CAPA_DE[e.cat];
+      if (capa && !estatCapes[capa]) { estatCapes[capa] = true; aplicaCapes(); actualitzaCaselles(); }
+      if (!h.vista) mapa.setView(puntDe(e), ZOOM_DE[e.cat] || 13, { animate: false });
+      obreFitxa(e.p, puntDe(e));
+    }
+  } finally {
+    aplicantAdreca = false;
+  }
+  desaAdreca();
+}
+
+/* Avís breu a baix del mapa */
+let avisBreu = null;
+function mostraAvis(contingut, durada = 4000) {
+  if (avisBreu) avisBreu.remove();
+  const div = document.createElement("div");
+  div.className = "avis-breu";
+  div.setAttribute("role", "status");
+  div.append(...contingut);
+  document.getElementById("mapa").appendChild(div);
+  avisBreu = div;
+  const aquest = div;
+  if (durada) setTimeout(() => { if (avisBreu === aquest) { aquest.remove(); avisBreu = null; } }, durada);
+  return div;
+}
+
+async function copia(text) {
+  try { await navigator.clipboard.writeText(text); return true; } catch (e) { /* sense permís o sense API */ }
+  const t = document.createElement("textarea");
+  t.value = text;
+  t.setAttribute("readonly", "");
+  t.style.cssText = "position:fixed;top:0;left:0;opacity:0";
+  document.body.appendChild(t);
+  t.select();
+  let fet = false;
+  try { fet = document.execCommand("copy"); } catch (e) { /* res */ }
+  t.remove();
+  return fet;
+}
+
+async function comparteix() {
+  escriuAdreca();
+  const url = location.href.split("#")[0] + adrecaActual();
+  if (tactil && navigator.share) {
+    try { await navigator.share({ title: document.title, url }); return; }
+    catch (e) { if (e.name === "AbortError") return; }
+  }
+  const local = location.protocol === "file:";
+  const nota = local ? el("small", null, "És l'adreça del fitxer al teu ordinador: per enviar-la a altres, el mapa ha d'estar publicat.") : null;
+  if (await copia(url)) {
+    mostraAvis([el("strong", null, "Enllaç copiat."), " Duu aquesta vista, les capes i la fitxa oberta.", ...(nota ? [nota] : [])],
+               local ? 6000 : 3500);
+  } else {
+    /* No s'ha pogut copiar: es mostra l'enllaç seleccionat perquè es copiï a mà */
+    const inp = document.createElement("input");
+    inp.value = url;
+    inp.readOnly = true;
+    inp.setAttribute("aria-label", "Enllaç d'aquesta vista");
+    mostraAvis([el("strong", null, "Copia aquest enllaç:"), inp, ...(nota ? [nota] : [])], 12000);
+    inp.focus();
+    inp.select();
+  }
+}
+
+/* Botó «Copia l'enllaç» davall del de la vista inicial */
+const BotoComparteix = L.Control.extend({
+  options: { position: "topleft" },
+  onAdd() {
+    const div = L.DomUtil.create("div", "leaflet-bar");
+    const a = L.DomUtil.create("a", "boto-comparteix", div);
+    a.href = "#";
+    a.title = "Copia l'enllaç d'aquesta vista";
+    a.setAttribute("role", "button");
+    a.setAttribute("aria-label", "Copia l'enllaç d'aquesta vista");
+    a.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7"/><path d="M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/></svg>';
+    L.DomEvent.on(a, "click", e => { L.DomEvent.preventDefault(e); comparteix(); });
+    L.DomEvent.disableClickPropagation(div);
+    return div;
+  },
+});
+new BotoComparteix().addTo(mapa);
+
+/* ===================================================================== Mesurar distàncies i altituds (etapa 23) */
+/* Cada clic afegeix un punt: distància acumulada i altitud de cada punt, desnivell i perfil del recorregut.
+   - Altitud dels punts: MDT de l'IDEIB (servei «identify», precís); si falla, la del model aproximat.
+   - Perfil, desnivell i altitud del cursor: Terrain Tiles a z13 (els mateixos que l'ombrejat; ~15 m per píxel,
+     els cims hi surten uns metres més baixos). */
+const ALTIMETRIA = "https://ideib.caib.es/geoserveis/rest/services/public/GOIB_Altimetria_IB/MapServer/identify";
+const ATR_ALTITUDS = 'Altituds: <a href="https://ideib.caib.es" target="_blank" rel="noopener">MDT de l\'IDEIB</a> i ' +
+  '<a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md" target="_blank" rel="noopener">Terrain Tiles</a>';
+const COLOR_MESURA = "#c2410c";
+const Z_DEM = 13;
+let mesurant = false;
+const mesura = { punts: [], alts: [], capa: L.layerGroup(), guia: null, cursor: null, torn: 0, total: 0 };
+
+const formatDist = m => (m < 1000 ? `${Math.round(m).toLocaleString("ca")} m`
+  : `${(m / 1000).toLocaleString("ca", { maximumFractionDigits: m < 10000 ? 2 : 1 })} km`);
+const formatAlt = a => `${Math.round(a).toLocaleString("ca")} m`;
+
+/* --- Altitud aproximada: píxel de la rajola de Terrain Tiles (terrarium: R·256 + G + B/256 − 32768) */
+const rajolesDEM = new Map();
+function rajolaDEM(x, y) {
+  const k = `${x}/${y}`;
+  if (!rajolesDEM.has(k)) {
+    const url = DEM_TERRARIUM.replace("{z}", Z_DEM).replace("{x}", x).replace("{y}", y);
+    rajolesDEM.set(k, fetch(url)
+      .then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.blob(); })
+      .then(b => createImageBitmap(b, { colorSpaceConversion: "none", premultiplyAlpha: "none" }))
+      .then(img => {
+        const c = document.createElement("canvas");
+        c.width = c.height = 256;
+        const ctx = c.getContext("2d", { willReadFrequently: true });
+        ctx.drawImage(img, 0, 0);
+        return ctx.getImageData(0, 0, 256, 256).data;
+      })
+      .catch(() => { rajolesDEM.delete(k); return null; }));
+  }
+  return rajolesDEM.get(k);
+}
+async function altitudAprox(ll) {
+  const n = 2 ** Z_DEM;
+  const xf = (ll.lng + 180) / 360 * n;
+  const yf = (1 - Math.asinh(Math.tan(ll.lat * Math.PI / 180)) / Math.PI) / 2 * n;
+  const x = Math.floor(xf), y = Math.floor(yf);
+  const d = await rajolaDEM(x, y);
+  if (!d) return null;
+  const i = (Math.min(255, Math.floor((yf - y) * 256)) * 256 + Math.min(255, Math.floor((xf - x) * 256))) * 4;
+  const v = d[i] * 256 + d[i + 1] + d[i + 2] / 256 - 32768;
+  return v < -12000 ? null : Math.max(0, v);  // (a la mar, el model du la batimetria: es posa 0)
+}
+
+/* --- Altitud precisa d'un punt: MDT de l'IDEIB. Torna {alt, font}; alt = null a la mar. */
+const altitudsPrecises = new Map();
+function altitudPrecisa(ll) {
+  const g = `${ll.lng.toFixed(6)},${ll.lat.toFixed(6)}`;
+  if (!altitudsPrecises.has(g)) {
+    const url = `${ALTIMETRIA}?geometry=${g}&geometryType=esriGeometryPoint&sr=4326&layers=all:3&tolerance=0` +
+      `&mapExtent=${g},${g}&imageDisplay=100,100,96&returnGeometry=false&f=json`;
+    altitudsPrecises.set(g, fetch(url)
+      .then(r => { if (!r.ok) throw new Error(`HTTP ${r.status}`); return r.json(); })
+      .then(j => {
+        const a = j.results && j.results[0] && j.results[0].attributes;
+        if (!a) throw new Error("sense resultat");
+        const clau = Object.keys(a).find(k => /p.xel/i.test(k));  // «Valor de píxel» (l'altre camp és un índex)
+        const v = clau ? parseFloat(a[clau]) : NaN;
+        return { alt: Number.isFinite(v) ? v : null, font: "IDEIB" };  // «NoData» = mar
+      })
+      .catch(() => altitudAprox(ll).then(v => ({ alt: v, font: "aprox" }))));
+  }
+  return altitudsPrecises.get(g);
+}
+const textAlt = a => (a === undefined ? "…" : a.alt == null ? "mar" : `${a.font === "aprox" ? "≈ " : ""}${formatAlt(a.alt)}`);
+
+/* --- Panell */
+const panellMesura = document.createElement("div");
+panellMesura.className = "mesura";
+panellMesura.hidden = true;
+panellMesura.setAttribute("role", "region");
+panellMesura.setAttribute("aria-label", "Mesura de distàncies i altituds");
+panellMesura.innerHTML = `
+  <div class="mesura-cap"><strong>Mesura</strong>
+    <button type="button" class="boto-tanca" data-accio="tanca" aria-label="Tanca la mesura" title="Tanca la mesura (Esc)">×</button></div>
+  <p class="mesura-ajuda">Clica el mapa per marcar punts: veuràs la distància i l'altitud de cada un.</p>
+  <dl class="mesura-dades" hidden>
+    <dt>Distància</dt><dd data-camp="dist"></dd>
+    <dt>Altitud</dt><dd data-camp="alt"></dd>
+    <dt>Desnivell</dt><dd data-camp="desn"></dd>
+  </dl>
+  <svg class="mesura-perfil" viewBox="0 0 272 72" preserveAspectRatio="none" role="img" aria-label="Perfil del recorregut" hidden></svg>
+  <div class="mesura-peu"><span class="nota"></span>
+    <button type="button" data-accio="desfes" title="Treu el darrer punt (Retrocés)">Desfés</button>
+    <button type="button" data-accio="esborra" title="Treu tots els punts">Esborra</button></div>`;
+mapa.getContainer().appendChild(panellMesura);
+L.DomEvent.disableClickPropagation(panellMesura);
+L.DomEvent.disableScrollPropagation(panellMesura);
+const campMesura = c => panellMesura.querySelector(`[data-camp="${c}"]`);
+
+function pintaMesura() {
+  const { punts, alts } = mesura;
+  mesura.capa.clearLayers();
+  if (punts.length > 1) {
+    L.polyline(punts, { color: "#fff", weight: 6, opacity: 0.85, interactive: false }).addTo(mesura.capa);
+    L.polyline(punts, { color: COLOR_MESURA, weight: 3, interactive: false }).addTo(mesura.capa);
+  }
+  let total = 0;
+  punts.forEach((p, i) => {
+    if (i) total += mapa.distance(punts[i - 1], p);
+    const text = [i ? formatDist(total) : null, textAlt(alts[i])].filter(Boolean).join(" · ");
+    L.circleMarker(p, { radius: 5, color: COLOR_MESURA, weight: 2, fillColor: "#fff", fillOpacity: 1, interactive: false })
+      .bindTooltip(text, { permanent: true, direction: "top", offset: [0, -6], className: "mesura-etiqueta" })
+      .addTo(mesura.capa);
+  });
+  mesura.total = total;
+  /* Panell */
+  const n = punts.length;
+  panellMesura.querySelector(".mesura-ajuda").hidden = n > 0;
+  panellMesura.querySelector(".mesura-dades").hidden = n === 0;
+  panellMesura.querySelector('[data-accio="desfes"]').disabled = n === 0;
+  panellMesura.querySelector('[data-accio="esborra"]').disabled = n === 0;
+  if (n) {
+    campMesura("dist").textContent = n > 1 ? formatDist(total) : "—";
+    if (n > 2) campMesura("dist").append(" ", el("small", null, `(${n} punts)`));
+    campMesura("alt").textContent = textAlt(alts[n - 1]);
+    campMesura("alt").append(" ", el("small", null, n > 1 ? "darrer punt" : "del punt"));
+  }
+  panellMesura.querySelector(".nota").textContent = n > 1 ? "" : "Retrocés desfà · Esc tanca";
+}
+
+/* Perfil i desnivell: mostres cada ~20 m (com a molt 400) amb el model aproximat */
+async function actualitzaPerfil() {
+  const torn = ++mesura.torn;
+  const pts = mesura.punts.slice();
+  const svg = panellMesura.querySelector(".mesura-perfil");
+  if (pts.length < 2) { svg.hidden = true; campMesura("desn").textContent = "—"; return; }
+  const trams = pts.slice(1).map((p, i) => mapa.distance(pts[i], p));
+  const total = trams.reduce((a, b) => a + b, 0);
+  const N = Math.min(400, Math.max(2, Math.ceil(total / 20)));
+  const mostres = [];
+  for (let k = 0; k <= N; k++) {
+    let resta = total * k / N, i = 0;
+    while (i < trams.length - 1 && resta > trams[i]) { resta -= trams[i]; i++; }
+    const t = trams[i] ? Math.min(1, resta / trams[i]) : 0;
+    const a = pts[i], b = pts[i + 1];
+    mostres.push({ d: total * k / N, ll: L.latLng(a.lat + (b.lat - a.lat) * t, a.lng + (b.lng - a.lng) * t) });
+  }
+  campMesura("desn").textContent = "…";
+  const alts = await Promise.all(mostres.map(m => altitudAprox(m.ll)));
+  if (torn !== mesura.torn) return;  // mentrestant s'ha afegit o tret un punt
+  const valids = mostres.map((m, i) => ({ d: m.d, a: alts[i] })).filter(x => x.a != null);
+  if (valids.length < 2) { svg.hidden = true; campMesura("desn").textContent = "—"; return; }
+  /* Desnivell amb llindar de 5 m, perquè el soroll del model no s'acumuli */
+  let puja = 0, baixa = 0, ref = valids[0].a;
+  for (const { a } of valids) {
+    if (a - ref >= 5) { puja += a - ref; ref = a; } else if (ref - a >= 5) { baixa += ref - a; ref = a; }
+  }
+  campMesura("desn").textContent = `+${formatAlt(puja)} / −${formatAlt(baixa)}`;
+  campMesura("desn").append(" ", el("small", null, "aprox."));
+  /* Perfil */
+  const min = Math.min(...valids.map(x => x.a)), max = Math.max(...valids.map(x => x.a));
+  const W = 272, H = 72, dalt = 14, baix = 4, alt = Math.max(max - min, 20);
+  const X = d => (d / total) * W, Y = a => H - baix - ((a - min) / alt) * (H - dalt - baix);
+  const linia = valids.map((x, i) => `${i ? "L" : "M"}${X(x.d).toFixed(1)},${Y(x.a).toFixed(1)}`).join("");
+  svg.innerHTML = `<path d="${linia}L${W},${H}L0,${H}Z" fill="${COLOR_MESURA}" fill-opacity=".14"/>` +
+    `<path d="${linia}" fill="none" stroke="${COLOR_MESURA}" stroke-width="1.6" vector-effect="non-scaling-stroke"/>` +
+    `<text x="2" y="10" font-size="10" fill="#5b6b73">màx. ${formatAlt(max)} · mín. ${formatAlt(min)}</text>`;
+  svg.hidden = false;
+}
+
+function afegeixPunt(ll) {
+  const i = mesura.punts.length;
+  mesura.punts.push(ll);
+  mesura.alts.push(undefined);
+  altitudPrecisa(ll).then(a => { if (mesura.punts[i] === ll) { mesura.alts[i] = a; pintaMesura(); } });
+  pintaMesura();
+  actualitzaPerfil();
+}
+function desfesPunt() {
+  if (!mesura.punts.length) return;
+  mesura.punts.pop();
+  mesura.alts.pop();
+  if (mesura.guia) mesura.guia.remove();
+  pintaMesura();
+  actualitzaPerfil();
+}
+function esborraMesura() {
+  mesura.punts = [];
+  mesura.alts = [];
+  if (mesura.guia) mesura.guia.remove();
+  pintaMesura();
+  actualitzaPerfil();
+}
+
+function posaMesura(actiu) {
+  mesurant = actiu;
+  const boto = document.querySelector(".boto-mesura");
+  boto.classList.toggle("actiu", actiu);
+  boto.setAttribute("aria-pressed", String(actiu));
+  panellMesura.hidden = !actiu;
+  mapa.getContainer().classList.toggle("mesurant", actiu);
+  if (actiu) {
+    mapa.closePopup();
+    if (glDades) ressalta(null);
+    mapa.getContainer().style.cursor = "";
+    mapa.doubleClickZoom.disable();
+    mesura.capa.addTo(mapa);
+    mapa.attributionControl.addAttribution(ATR_ALTITUDS);
+    if (esCalaix()) llegendaOberta(false, false);
+  } else {
+    esborraMesura();
+    mesura.capa.remove();
+    if (mesura.cursor) mesura.cursor.remove();
+    mapa.doubleClickZoom.enable();
+    mapa.attributionControl.removeAttribution(ATR_ALTITUDS);
+  }
+}
+
+panellMesura.addEventListener("click", ev => {
+  const b = ev.target.closest("[data-accio]");
+  if (!b) return;
+  ({ tanca: () => posaMesura(false), desfes: desfesPunt, esborra: esborraMesura })[b.dataset.accio]();
+});
+
+mapa.on("click", e => { if (mesurant) afegeixPunt(e.latlng); });
+
+/* Línia provisional fins al cursor, amb la distància i l'altitud aproximada del cursor (només amb ratolí) */
+let cursorPendent = null;
+mapa.on("mousemove", e => {
+  if (!mesurant || tactil) return;
+  const primer = !cursorPendent;
+  cursorPendent = e.latlng;
+  if (!primer) return;
+  requestAnimationFrame(async () => {
+    const ll = cursorPendent;
+    cursorPendent = null;
+    if (!mesurant) return;
+    const darrer = mesura.punts[mesura.punts.length - 1];
+    if (darrer) {
+      if (!mesura.guia) mesura.guia = L.polyline([], { color: COLOR_MESURA, weight: 2, dashArray: "5 6", opacity: 0.8, interactive: false });
+      mesura.guia.setLatLngs([darrer, ll]);
+      if (!mapa.hasLayer(mesura.guia)) mesura.guia.addTo(mapa);
+    }
+    const d = darrer ? mapa.distance(darrer, ll) : 0;
+    const a = await altitudAprox(ll);
+    if (!mesurant) return;
+    const linies = [];
+    if (darrer) linies.push(`${formatDist(d)}${mesura.punts.length > 1 ? ` · total ${formatDist(mesura.total + d)}` : ""}`);
+    linies.push(a == null ? "Altitud: —" : `Altitud ≈ ${formatAlt(a)}`);
+    if (!mesura.cursor) mesura.cursor = L.tooltip({ permanent: true, direction: "right", offset: [14, 0], className: "mesura-cursor" });
+    mesura.cursor.setLatLng(ll).setContent(linies.join("<br>"));
+    if (!mapa.hasLayer(mesura.cursor)) mesura.cursor.addTo(mapa);
+  });
+});
+mapa.on("mouseout", () => {
+  if (mesura.cursor) mesura.cursor.remove();
+  if (mesura.guia) mesura.guia.remove();
+});
+
+document.addEventListener("keydown", ev => {
+  if (!mesurant || (ev.target.closest && ev.target.closest("input, textarea, [contenteditable]"))) return;
+  if (ev.key === "Escape") { ev.preventDefault(); posaMesura(false); }
+  else if (ev.key === "Backspace" || (ev.key === "z" && (ev.ctrlKey || ev.metaKey))) { ev.preventDefault(); desfesPunt(); }
+});
+
+const BotoMesura = L.Control.extend({
+  options: { position: "topleft" },
+  onAdd() {
+    const div = L.DomUtil.create("div", "leaflet-bar");
+    const a = L.DomUtil.create("a", "boto-mesura", div);
+    a.href = "#";
+    a.title = "Mesura distàncies i altituds";
+    a.setAttribute("role", "button");
+    a.setAttribute("aria-label", "Mesura distàncies i altituds");
+    a.setAttribute("aria-pressed", "false");
+    a.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 16.5 16.5 3 21 7.5 7.5 21z"/><path d="m7.5 12 2 2M10.5 9l2 2M13.5 6l2 2"/></svg>';
+    L.DomEvent.on(a, "click", e => { L.DomEvent.preventDefault(e); posaMesura(!mesurant); });
+    L.DomEvent.disableClickPropagation(div);
+    return div;
+  },
+});
+new BotoMesura().addTo(mapa);
+
+/* Si es canvia l'adreça a mà (o s'enganxa un enllaç a la mateixa pestanya), el mapa la segueix. */
+window.addEventListener("hashchange", () => {
+  const h = llegeixAdreca(location.hash);
+  if (h && location.hash !== adrecaActual()) aplicaAdreca(h);
+});
+
+/* El mapa s'ha creat abans de saber si la llegenda queda oberta: es recalcula la mida i la vista inicial
+   (o la de l'enllaç amb què s'ha obert). */
+mapa.invalidateSize();
+const adrecaInicial = llegeixAdreca(location.hash);
+if (adrecaInicial) aplicaAdreca(adrecaInicial);
+else { vistaInicial(false); aplicantAdreca = false; }
+</script>
+</body>
+</html>

@@ -1,0 +1,468 @@
+{
+ "osm_nuclis.json": {
+  "descripcio": "Nuclis de població (city/town/village/hamlet)",
+  "descarregat": "2026-11-11T15:54:59+00:00",
+  "osm_base": "2026-11-11T15:54:02Z",
+  "consulta": "nwr[\"place\"~\"^(city|town|village|hamlet)$\"](38.55,1.0,40.2,4.45);\nout tags center;",
+  "resum": {
+   "total": 384,
+   "per_tipus_osm": {
+    "node": 384
+   },
+   "per_place": {
+    "village": 172,
+    "town": 16,
+    "hamlet": 195,
+    "city": 1
+   },
+   "amb_nom": 384,
+   "amb_name_ca": 348,
+   "amb_wikidata": 146,
+   "amb_wikipedia": 141
+  }
+ },
+ "osm_municipis.json": {
+  "descripcio": "Termes municipals (admin_level=8), amb geometria",
+  "descarregat": "2026-11-11T16:04:09+00:00",
+  "osm_base": "2026-11-11T16:03:06Z",
+  "consulta": "area[\"ISO3166-2\"=\"ES-IB\"]->.ib;\nrelation(area.ib)[\"boundary\"=\"administrative\"][\"admin_level\"=\"8\"];\nout geom;",
+  "resum": {
+   "total": 67,
+   "per_tipus_osm": {
+    "relation": 67
+   },
+   "per_place": {
+    "-": 67
+   },
+   "amb_nom": 67,
+   "amb_name_ca": 67,
+   "amb_wikidata": 67,
+   "amb_wikipedia": 67
+  }
+ },
+ "osm_illes.json": {
+  "descripcio": "Illes i illots (place=island|islet), per bbox, amb geometria",
+  "descarregat": "2026-11-11T16:04:45+00:00",
+  "osm_base": "2026-11-11T16:03:06Z",
+  "consulta": "nwr[\"place\"~\"^(island|islet)$\"](38.55,1.0,40.2,4.45);\nout geom;",
+  "resum": {
+   "total": 399,
+   "per_tipus_osm": {
+    "node": 25,
+    "way": 364,
+    "relation": 10
+   },
+   "per_place": {
+    "islet": 384,
+    "island": 15
+   },
+   "amb_nom": 196,
+   "amb_name_ca": 35,
+   "amb_wikidata": 46,
+   "amb_wikipedia": 36
+  }
+ },
+ "osm_illots_extra.json": {
+  "descripcio": "Illots sense etiqueta place (costa o roca amb nom), amb geometria",
+  "descarregat": "2026-11-11T16:05:24+00:00",
+  "osm_base": "2026-11-11T16:04:03Z",
+  "consulta": "(\n  way[\"natural\"=\"coastline\"][\"name\"][!\"place\"](38.55,1.0,40.2,4.45);\n  way[\"natural\"=\"bare_rock\"][\"name\"~\"^(Illa|Illot|Escull|Es |Ses |Sa |Na |S.)\",i](38.55,1.0,40.2,4.45);\n);\nout geom;",
+  "resum": {
+   "total": 18,
+   "per_tipus_osm": {
+    "way": 18
+   },
+   "per_place": {
+    "-": 18
+   },
+   "amb_nom": 18,
+   "amb_name_ca": 0,
+   "amb_wikidata": 1,
+   "amb_wikipedia": 1
+  }
+ },
+ "osm_barris.json": {
+  "descripcio": "Barris i suburbis (suburb/quarter/neighbourhood); es filtren a l'etapa 3",
+  "descarregat": "2026-11-11T16:12:36+00:00",
+  "osm_base": "2026-11-11T16:11:13Z",
+  "consulta": "nwr[\"place\"~\"^(suburb|quarter|neighbourhood)$\"](38.55,1.0,40.2,4.45);\nout tags center;",
+  "resum": {
+   "total": 511,
+   "per_tipus_osm": {
+    "node": 459,
+    "way": 49,
+    "relation": 3
+   },
+   "per_place": {
+    "suburb": 72,
+    "neighbourhood": 385,
+    "quarter": 54
+   },
+   "amb_nom": 511,
+   "amb_name_ca": 323,
+   "amb_wikidata": 53,
+   "amb_wikipedia": 52
+  }
+ },
+ "osm_cims.json": {
+  "descripcio": "Cims i turons (natural=peak|hill); es filtren a l'etapa 13",
+  "descarregat": "2026-11-17T08:16:59+00:00",
+  "osm_base": "2026-11-17T08:15:06Z",
+  "consulta": "nwr[\"natural\"~\"^(peak|hill)$\"](38.55,1.0,40.2,4.45);\nout tags center;",
+  "resum": {
+   "total": 1449,
+   "per_tipus_osm": {
+    "node": 1449
+   },
+   "per_place": {
+    "-": 1445,
+    "locality": 4
+   },
+   "amb_nom": 875,
+   "amb_name_ca": 583,
+   "amb_wikidata": 99,
+   "amb_wikipedia": 76
+  }
+ },
+ "osm_torrents.json": {
+  "descripcio": "Cursos d'aigua amb nom (waterway=river|stream), amb geometria; es filtren a l'etapa 13",
+  "descarregat": "2026-11-17T08:17:34+00:00",
+  "osm_base": "2026-11-17T08:16:08Z",
+  "consulta": "way[\"waterway\"~\"^(river|stream)$\"][\"name\"](38.55,1.0,40.2,4.45);\nout geom;",
+  "resum": {
+   "total": 1955,
+   "per_tipus_osm": {
+    "way": 1955
+   },
+   "per_place": {
+    "-": 1955
+   },
+   "amb_nom": 1955,
+   "amb_name_ca": 1529,
+   "amb_wikidata": 32,
+   "amb_wikipedia": 32
+  }
+ },
+ "osm_embassaments.json": {
+  "descripcio": "Embassaments i basses amb nom (water=reservoir, landuse=reservoir), amb geometria; es filtren a l'etapa 14",
+  "descarregat": "2026-11-17T12:11:47+00:00",
+  "osm_base": "2026-11-17T12:09:51Z",
+  "consulta": "(nwr[\"water\"=\"reservoir\"][\"name\"](38.55,1.0,40.2,4.45);nwr[\"landuse\"=\"reservoir\"][\"name\"](38.55,1.0,40.2,4.45););\nout geom;",
+  "resum": {
+   "total": 17,
+   "per_tipus_osm": {
+    "way": 17
+   },
+   "per_place": {
+    "-": 17
+   },
+   "amb_nom": 17,
+   "amb_name_ca": 11,
+   "amb_wikidata": 2,
+   "amb_wikipedia": 2
+  }
+ },
+ "osm_fars.json": {
+  "descripcio": "Fars (man_made=lighthouse); es filtren a l'etapa 14",
+  "descarregat": "2026-11-17T12:12:38+00:00",
+  "osm_base": "2026-11-17T12:10:52Z",
+  "consulta": "nwr[\"man_made\"=\"lighthouse\"](38.55,1.0,40.2,4.45);\nout tags center;",
+  "resum": {
+   "total": 60,
+   "per_tipus_osm": {
+    "node": 40,
+    "way": 20
+   },
+   "per_place": {
+    "-": 60
+   },
+   "amb_nom": 45,
+   "amb_name_ca": 23,
+   "amb_wikidata": 30,
+   "amb_wikipedia": 23
+  }
+ },
+ "osm_platges.json": {
+  "descripcio": "Platges amb nom (natural=beach), amb geometria; es filtren a l'etapa 15",
+  "descarregat": "2026-11-17T17:27:07+00:00",
+  "osm_base": "2026-11-17T17:24:51Z",
+  "consulta": "nwr[\"natural\"=\"beach\"][\"name\"](38.55,1.0,40.2,4.45);\nout geom;",
+  "resum": {
+   "total": 456,
+   "per_tipus_osm": {
+    "node": 37,
+    "way": 339,
+    "relation": 80
+   },
+   "per_place": {
+    "-": 456
+   },
+   "amb_nom": 456,
+   "amb_name_ca": 266,
+   "amb_wikidata": 190,
+   "amb_wikipedia": 134
+  }
+ },
+ "osm_cales.json": {
+  "descripcio": "Cales, racons i badies (natural=bay); es filtren a l'etapa 15",
+  "descarregat": "2026-11-17T17:28:05+00:00",
+  "osm_base": "2026-11-17T17:25:51Z",
+  "consulta": "nwr[\"natural\"=\"bay\"][\"name\"](38.55,1.0,40.2,4.45);\nout tags center;",
+  "resum": {
+   "total": 503,
+   "per_tipus_osm": {
+    "node": 405,
+    "way": 94,
+    "relation": 4
+   },
+   "per_place": {
+    "-": 503
+   },
+   "amb_nom": 503,
+   "amb_name_ca": 66,
+   "amb_wikidata": 21,
+   "amb_wikipedia": 14
+  }
+ },
+ "osm_caps.json": {
+  "descripcio": "Caps i puntes (natural=cape); es filtren a l'etapa 15",
+  "descarregat": "2026-11-17T17:28:59+00:00",
+  "osm_base": "2026-11-17T17:26:52Z",
+  "consulta": "nwr[\"natural\"=\"cape\"][\"name\"](38.55,1.0,40.2,4.45);\nout tags center;",
+  "resum": {
+   "total": 484,
+   "per_tipus_osm": {
+    "node": 484
+   },
+   "per_place": {
+    "-": 482,
+    "locality": 2
+   },
+   "amb_nom": 484,
+   "amb_name_ca": 203,
+   "amb_wikidata": 21,
+   "amb_wikipedia": 11
+  }
+ },
+ "osm_patrimoni.json": {
+  "descripcio": "Jaciments, castells i torres amb enllaç a Wikidata; completen la llista de Wikidata a l'etapa 17",
+  "descarregat": "2026-11-17T23:40:50+00:00",
+  "osm_base": "2026-11-17T23:38:51Z",
+  "consulta": "nwr[\"historic\"~\"^(archaeological_site|castle|tower|martello_tower|fort)$\"][\"wikidata\"](38.55,1.0,40.2,4.45);\nout tags center;",
+  "resum": {
+   "total": 196,
+   "per_tipus_osm": {
+    "node": 99,
+    "way": 73,
+    "relation": 24
+   },
+   "per_place": {
+    "-": 196
+   },
+   "amb_nom": 192,
+   "amb_name_ca": 154,
+   "amb_wikidata": 196,
+   "amb_wikipedia": 170
+  }
+ },
+ "osm_santuaris.json": {
+  "descripcio": "Santuaris, ermites, monestirs, convents i oratoris; es filtren a l'etapa 18",
+  "descarregat": "2026-11-18T07:57:03+00:00",
+  "osm_base": "2026-11-18T07:54:36Z",
+  "consulta": "(nwr[\"amenity\"=\"place_of_worship\"][\"name\"~\"^(Santuari|Ermita|Monestir|Convent|Cartoixa|Oratori|Eremitori|Santuario|Ermitorio|Monasterio|Convento)\",i](38.55,1.0,40.2,4.45);nwr[\"amenity\"=\"monastery\"](38.55,1.0,40.2,4.45);nwr[\"historic\"=\"monastery\"](38.55,1.0,40.2,4.45);nwr[\"building\"=\"monastery\"][\"name\"](38.55,1.0,40.2,4.45););\nout tags center;",
+  "resum": {
+   "total": 50,
+   "per_tipus_osm": {
+    "node": 4,
+    "way": 41,
+    "relation": 5
+   },
+   "per_place": {
+    "-": 50
+   },
+   "amb_nom": 50,
+   "amb_name_ca": 21,
+   "amb_wikidata": 15,
+   "amb_wikipedia": 10
+  }
+ },
+ "osm_coves.json": {
+  "descripcio": "Coves, avencs i balmes amb nom (natural=cave_entrance); es filtren a l'etapa 18",
+  "descarregat": "2026-11-18T07:58:01+00:00",
+  "osm_base": "2026-11-18T07:56:34Z",
+  "consulta": "nwr[\"natural\"=\"cave_entrance\"][\"name\"](38.55,1.0,40.2,4.45);\nout tags center;",
+  "resum": {
+   "total": 972,
+   "per_tipus_osm": {
+    "node": 972
+   },
+   "per_place": {
+    "-": 972
+   },
+   "amb_nom": 972,
+   "amb_name_ca": 423,
+   "amb_wikidata": 26,
+   "amb_wikipedia": 16
+  }
+ },
+ "osm_rutes.json": {
+  "descripcio": "Rutes de senderisme GR 221, GR 222 i GR 223 (relacions, amb les etapes i la geometria); etapa 19",
+  "descarregat": "2026-11-18T10:25:21+00:00",
+  "osm_base": "2026-11-18T10:24:01Z",
+  "consulta": "relation[\"route\"~\"^(hiking|foot)$\"][\"ref\"~\"^GR ?22[123]$\"](38.55,1.0,40.2,4.45);\nout geom;",
+  "resum": {
+   "total": 17,
+   "per_tipus_osm": {
+    "relation": 17
+   },
+   "per_place": {
+    "-": 17
+   },
+   "amb_nom": 17,
+   "amb_name_ca": 2,
+   "amb_wikidata": 4,
+   "amb_wikipedia": 4
+  }
+ },
+ "osm_miradors.json": {
+  "descripcio": "Miradors amb nom (tourism=viewpoint); etapa 20",
+  "descarregat": "2026-11-18T11:32:55+00:00",
+  "osm_base": "2026-11-18T11:31:01Z",
+  "consulta": "nwr[\"tourism\"=\"viewpoint\"][\"name\"](38.55,1.0,40.2,4.45);\nout tags center;",
+  "resum": {
+   "total": 238,
+   "per_tipus_osm": {
+    "node": 224,
+    "way": 14
+   },
+   "per_place": {
+    "-": 236,
+    "locality": 2
+   },
+   "amb_nom": 238,
+   "amb_name_ca": 54,
+   "amb_wikidata": 22,
+   "amb_wikipedia": 16
+  }
+ },
+ "osm_colls.json": {
+  "descripcio": "Colls amb nom (natural=saddle, mountain_pass=yes); etapa 20",
+  "descarregat": "2026-11-18T11:33:56+00:00",
+  "osm_base": "2026-11-18T11:32:06Z",
+  "consulta": "(nwr[\"natural\"=\"saddle\"][\"name\"](38.55,1.0,40.2,4.45);nwr[\"mountain_pass\"=\"yes\"][\"name\"](38.55,1.0,40.2,4.45););\nout tags center;",
+  "resum": {
+   "total": 612,
+   "per_tipus_osm": {
+    "node": 612
+   },
+   "per_place": {
+    "-": 603,
+    "locality": 9
+   },
+   "amb_nom": 612,
+   "amb_name_ca": 186,
+   "amb_wikidata": 5,
+   "amb_wikipedia": 0
+  }
+ },
+ "osm_estacions.json": {
+  "descripcio": "Estacions de tren i metro i parades del tramvia; etapa 20",
+  "descarregat": "2026-11-18T11:34:29+00:00",
+  "osm_base": "2026-11-18T11:33:06Z",
+  "consulta": "(nwr[\"railway\"~\"^(station|halt|tram_stop)$\"](38.55,1.0,40.2,4.45);nwr[\"public_transport\"=\"station\"][\"train\"=\"yes\"](38.55,1.0,40.2,4.45););\nout tags center;",
+  "resum": {
+   "total": 55,
+   "per_tipus_osm": {
+    "node": 53,
+    "way": 2
+   },
+   "per_place": {
+    "-": 55
+   },
+   "amb_nom": 54,
+   "amb_name_ca": 37,
+   "amb_wikidata": 40,
+   "amb_wikipedia": 26
+  }
+ },
+ "osm_linies_tren.json": {
+  "descripcio": "Línies de tren, metro i tramvia (relacions, amb la geometria); etapa 20",
+  "descarregat": "2026-11-18T11:35:15+00:00",
+  "osm_base": "2026-11-18T11:34:05Z",
+  "consulta": "relation[\"route\"~\"^(train|tram|subway|light_rail)$\"](38.55,1.0,40.2,4.45);\nout geom;",
+  "resum": {
+   "total": 12,
+   "per_tipus_osm": {
+    "relation": 12
+   },
+   "per_place": {
+    "-": 12
+   },
+   "amb_nom": 12,
+   "amb_name_ca": 6,
+   "amb_wikidata": 12,
+   "amb_wikipedia": 6
+  }
+ },
+ "osm_ferris.json": {
+  "descripcio": "Línies de vaixell (vies route=ferry amb nom, amb la geometria); etapa 20",
+  "descarregat": "2026-11-18T11:42:21+00:00",
+  "osm_base": "2026-11-18T11:40:10Z",
+  "consulta": "way[\"route\"=\"ferry\"][\"name\"](38.55,1.0,40.2,4.45);\nout geom;",
+  "resum": {
+   "total": 35,
+   "per_tipus_osm": {
+    "way": 35
+   },
+   "per_place": {
+    "-": 35
+   },
+   "amb_nom": 35,
+   "amb_name_ca": 3,
+   "amb_wikidata": 0,
+   "amb_wikipedia": 0
+  }
+ },
+ "osm_marines.json": {
+  "descripcio": "Ports esportius amb nom (leisure=marina); etapa 20",
+  "descarregat": "2026-11-18T11:47:23+00:00",
+  "osm_base": "2026-11-18T11:45:19Z",
+  "consulta": "nwr[\"leisure\"=\"marina\"][\"name\"](38.55,1.0,40.2,4.45);\nout tags center;",
+  "resum": {
+   "total": 62,
+   "per_tipus_osm": {
+    "node": 20,
+    "way": 38,
+    "relation": 4
+   },
+   "per_place": {
+    "-": 62
+   },
+   "amb_nom": 62,
+   "amb_name_ca": 4,
+   "amb_wikidata": 1,
+   "amb_wikipedia": 0
+  }
+ },
+ "osm_aeroports.json": {
+  "descripcio": "Aeroports i aeròdroms (aeroway=aerodrome); etapa 20",
+  "descarregat": "2026-11-18T11:47:49+00:00",
+  "osm_base": "2026-11-18T11:46:21Z",
+  "consulta": "nwr[\"aeroway\"~\"^(aerodrome|airport)$\"](38.55,1.0,40.2,4.45);\nout tags center;",
+  "resum": {
+   "total": 11,
+   "per_tipus_osm": {
+    "node": 2,
+    "way": 8,
+    "relation": 1
+   },
+   "per_place": {
+    "-": 11
+   },
+   "amb_nom": 11,
+   "amb_name_ca": 8,
+   "amb_wikidata": 8,
+   "amb_wikipedia": 6
+  }
+ }
+}

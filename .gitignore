@@ -1,0 +1,6 @@
+# Fitxers compilats de Python (es generen sols)
+__pycache__/
+*.pyc
+
+# Captures de les proves automàtiques (es tornen a fer en cada execució)
+dades/captures/
