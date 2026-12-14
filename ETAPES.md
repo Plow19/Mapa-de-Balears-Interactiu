@@ -993,11 +993,16 @@ Script: `eines/2j_poblacio_escuts.py` (nou, inclòs a `construeix_tot.py`)
 - [x] Mentre es mesura, els clics no obren fitxes; en tancar-la tot torna a ser com abans
 - [x] Prova nova `eines/proves/prova_mesura.py` (a `totes.py`)
 
-## Etapa 12 — Publicació (opcional)
+## Etapa 12 — Publicació ✅ (2026-12-14)
 
-- [ ] Decidir si es vol un enllaç públic
-- [ ] Repositori a GitHub + GitHub Pages (gratuït), o una altra opció
-- [ ] Afegir un `README.md` breu: què és, com s'actualitzen les dades, crèdits
+- [x] Repositori públic a GitHub: https://github.com/Plow19/Mapa-de-Balears-Interactiu (branca `main`)
+- [x] GitHub Pages des de `main` (arrel): **https://plow19.github.io/Mapa-de-Balears-Interactiu/**
+- [x] `index.html` porta al mapa (`Mallorca_interactiu.html`) conservant l'enllaç (`#…`)
+- [x] `README.md`: què és, com es refà, fonts i crèdits
+- [x] `.gitignore`: fora `dades/captures/` i `__pycache__/`
+- [x] Commits amb el correu privat de GitHub (configurat només en aquest repositori)
+- [x] Comprovat des d'internet: dades, fitxa amb la Viquipèdia, enllaç compartit i satèl·lit
+- [ ] (Pendent de decidir) Llicència del codi
 
 ---
 

@@ -64,7 +64,5 @@
 - [x] Mapa base satèl·lit (i ortofoto de 1956)
 - [x] Mesurar distàncies i altitud
 
-## Per fer
-
 **Publicació**
-- [ ] Enllaç públic (GitHub Pages)
+- [x] Enllaç públic (GitHub Pages): https://plow19.github.io/Mapa-de-Balears-Interactiu/

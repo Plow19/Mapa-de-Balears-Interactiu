@@ -49,3 +49,7 @@ La toponímia es corregeix a `eines/territori.py`. Les decisions del projecte s�
 - **Relleu:** [Terrain Tiles](https://github.com/tilezen/joerd/blob/master/docs/attribution.md) (Mapzen/AWS).
 - **Satèl·lit:** [PNOA](https://pnoa.ign.es), © Instituto Geográfico Nacional.
 - **Biblioteques:** [Leaflet](https://leafletjs.com) i [MapLibre GL](https://maplibre.org).
+
+## Llicència
+
+El codi (eines, plantilla i el codi del mapa) és [MIT](LICENSE). Les dades conserven les seves llicències: les d'OpenStreetMap, també les que hi ha dins el mapa, són ODbL, els textos de la Viquipèdia són CC BY-SA i Wikidata és CC0.
